@@ -110,7 +110,7 @@ button{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 18px;c
   </div>
   <form class="panel" id="form">
     <div class="two">
-      <div><label for="brand">브랜드</label><input type="text" id="brand" value="우리금융그룹"></div>
+      <div><label for="brand">브랜드</label><input type="text" id="brand" value="우리은행" readonly aria-readonly="true" style="opacity:.75"></div>
       <div><label for="campaign">캠페인명</label><input type="text" id="campaign" placeholder="예: 12월 유네스코 편"></div>
     </div>
     <label for="mname">소재명</label><input type="text" id="mname" placeholder="파일 이름으로 자동 입력">
@@ -185,7 +185,9 @@ let sample = null, downloads = null, limits = null;
 let mainFile = null, proofFile = null, mainURL = "", result = null;
 
 // ----- 입력 기억 (이 브라우저에만) -----
-const KEEP = ["brand","campaign"];
+const BRAND = "우리은행";  // 브랜드는 항상 고정
+$("brand").value = BRAND;
+const KEEP = ["campaign"];
 try { const s = JSON.parse(localStorage.getItem("jimyeon") || "{}"); KEEP.forEach(k => { if (s[k]) $(k).value = s[k]; }); } catch {}
 const remember = () => { try { localStorage.setItem("jimyeon", JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch {} };
 
@@ -270,7 +272,7 @@ async function toDataURL(file, max = 1400) {
 
 // ----- 프롬프트 -----
 function safetyPrompt(f, near) {
-  return `너는 금융그룹 광고 지면 소재의 브랜드 세이프티 검수자다. 보이는 것만 근거로 판단하고, 이미지로 확인할 수 없는 사실은 '확인 필요'로 적는다. 추측으로 리스크를 낮추지도 부풀리지도 마라. 한국어로 답한다.
+  return `너는 금융 광고 지면 소재의 브랜드 세이프티 검수자다. 보이는 것만 근거로 판단하고, 이미지로 확인할 수 없는 사실은 '확인 필요'로 적는다. 추측으로 리스크를 낮추지도 부풀리지도 마라. 한국어로 답한다.
 
 ${f.brand} ${f.campaign} / '${f.mname}' 브랜드 세이프티 리포트를 작성한다. 첨부 이미지는 최종 지면 소재다.
 
@@ -342,7 +344,7 @@ $("form").onsubmit = async ev => {
   ev.preventDefault();
   if (!mainFile || !sample) return;
   remember();
-  const f = { brand: $("brand").value.trim(), campaign: $("campaign").value.trim() || "캠페인", mname: $("mname").value.trim() || "소재",
+  const f = { brand: BRAND, campaign: $("campaign").value.trim() || "캠페인", mname: $("mname").value.trim() || "소재",
               start: $("start").value, end: $("end").value, facts: $("facts").value.trim(), model: $("model").value.trim() };
   const near = nearby();
   $("go").disabled = true; $("err").textContent = "";
