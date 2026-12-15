@@ -69,19 +69,20 @@ button{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 18px;c
 .slide.cover h3{font:700 66px/1.12 'Inter Tight','Noto Sans KR',sans-serif;margin:14px 0 26px}
 .slide.cover .meta{font-size:22px;line-height:1.8;color:#e6f5c8}
 .slide.cover .foot{color:#9fc7bb}
-.srow{display:flex;gap:36px;height:690px}
+.srow{display:flex;gap:36px;height:650px}
+.tb{flex:1;height:650px;overflow:hidden;font-size:16.5px}
 .sthumb{flex:0 0 400px;display:flex;justify-content:center;align-items:flex-start}
-.sthumb img{max-width:400px;max-height:690px;object-fit:contain;border:1px solid #ddd}
-.slide table{border-collapse:collapse;width:100%;font-size:16.5px}
+.sthumb img{max-width:400px;max-height:650px;object-fit:contain;border:1px solid #ddd}
+.slide table{border-collapse:collapse;width:100%;font-size:1em}
 .slide th{background:#2b3a4a;color:#fff;padding:11px;font-weight:500;white-space:nowrap}
 .slide td{border-bottom:1px solid #e3e3e6;padding:10px 12px;vertical-align:middle;line-height:1.5}
 .slide td.c{width:160px;font-weight:700;text-align:center}
 .slide td.r{width:110px;text-align:center;font-weight:700;white-space:nowrap}
 .slide tr.f td{background:#fff4c2}.slide tr.f td.r{color:#c0392b}
-.slide .overall{font-size:16.5px;margin-top:14px}
-.cols{column-count:3;column-gap:40px;font-size:15px;line-height:1.55;height:700px;column-fill:auto}
-.cols h4{font-size:18px;margin:0 0 6px;break-after:avoid}
-.cols h5{font-size:16px;margin:10px 0 3px;break-after:avoid}
+.slide .overall{font-size:1em;margin-top:14px}
+.cols{column-count:3;column-gap:40px;font-size:15px;line-height:1.55;height:660px;column-fill:auto;overflow:hidden}
+.cols h4{font-size:1.2em;margin:0 0 6px;break-after:avoid}
+.cols h5{font-size:1.07em;margin:10px 0 3px;break-after:avoid}
 .cols ul{margin:0 0 6px;padding-left:20px}
 .st{font-size:12px;padding:1px 7px;border-radius:9px;margin-left:6px;font-weight:500}
 .st-동일{background:#e3f2e6;color:#1e7b34}.st-차이{background:#fde2e1;color:#c0392b}.st-확인필요{background:#fff4c2;color:#9a6b00}
@@ -373,7 +374,8 @@ $("form").onsubmit = async ev => {
   mark(2, "run");
   res.img = await toDataURL(mainFile);
   result = res;
-  render(res);
+  await document.fonts.ready;
+  await render(res);
   mark(2, "done");
   ready();
   $("out").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -391,7 +393,7 @@ function slides(r) {
   if (r.safety) {
     const rows = r.safety.items.map(it => `<tr class="${flagged(it.risk) ? "f" : ""}"><td class="c">${esc(it.category)}</td><td class="r">${esc(it.risk)}</td><td>${esc(it.comment)}</td></tr>`).join("");
     out.push(`<div class="slide">${head}<div class="srow"><div class="sthumb"><img src="${r.img.url}" alt=""></div>
-<div style="flex:1"><table><tr><th>카테고리</th><th>리스크 수준</th><th>검토 / 의견</th></tr>${rows}</table>
+<div class="tb"><table><tr><th>카테고리</th><th>리스크 수준</th><th>검토 / 의견</th></tr>${rows}</table>
 <p class="overall"><b>종합</b> ${esc(r.safety.overall)}</p></div></div>${foot(2)}</div>`);
   } else out.push(`<div class="slide">${head}<p style="color:#c0392b;font-size:22px">검수 실패: ${esc(r.safetyErr)}</p>${foot(2)}</div>`);
   if (proofFile || r.compare || r.compareErr) {
@@ -410,7 +412,39 @@ function slides(r) {
 const fit = () => document.querySelectorAll(".slot").forEach(s => { const sl = s.firstElementChild; const k = s.clientWidth / 1600; sl.style.transform = `scale(${k})`; s.style.height = 900*k + "px"; });
 const slotRO = new ResizeObserver(fit);
 
-function render(r) {
+// 넘치는 슬라이드: 글자를 줄이고, 그래도 넘치면 다음 장으로 이어 붙인다
+const overY = el => el.scrollHeight > el.clientHeight + 1;
+const overX = el => el.scrollWidth > el.clientWidth + 1;
+function shrink(el, over, from, min) {
+  let fs = from;
+  el.style.fontSize = fs + "px";
+  while (over(el) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  return !over(el);
+}
+function layoutDeck() {
+  const deck = $("deck");
+  deck.querySelectorAll(".tb").forEach(tb => shrink(tb, overY, 16.5, 11));
+  let guard = 0;
+  for (let i = 0; i < deck.children.length && guard < 20; i++) {
+    const slide = deck.children[i].firstElementChild, cols = slide.querySelector(".cols");
+    if (!cols || shrink(cols, overX, 15, 12)) continue;
+    guard++;
+    const next = slide.cloneNode(true), ncols = next.querySelector(".cols");
+    ncols.innerHTML = "";
+    const h = next.querySelector("h3"); if (!/\(계속\)$/.test(h.textContent)) h.textContent += " (계속)";
+    const slot = document.createElement("div"); slot.className = "slot"; slot.append(next);
+    deck.children[i].after(slot);
+    while (overX(cols) && cols.children.length > 1) ncols.prepend(cols.lastElementChild);
+    // 제목만 남은 채로 끝나지 않게
+    while (cols.children.length > 1 && /^H[45]$/.test(cols.lastElementChild.tagName)) ncols.prepend(cols.lastElementChild);
+  }
+  const all = [...deck.querySelectorAll(".slide")];
+  all.forEach((sl, k) => { const n = sl.querySelector(".foot span:last-child"); if (n) n.textContent = k + 1; });
+  deck.querySelectorAll(".slot").forEach(s => slotRO.observe(s));
+  fit();
+}
+
+async function render(r) {
   $("out").style.display = "block";
   $("outTitle").textContent = `${r.f.mname} 검수 결과`;
   const flags = r.safety ? r.safety.items.filter(i => flagged(i.risk)) : [];
@@ -422,8 +456,7 @@ function render(r) {
   if (!v) v = `<div class="okbox"><b>AI 검수상 이슈 없음</b> — 체크리스트의 사람 확인 칸은 직접 채워 주세요.</div>`;
   $("verdict").innerHTML = v;
   $("deck").innerHTML = slides(r).map(s => `<div class="slot">${s}</div>`).join("");
-  document.querySelectorAll(".slot").forEach(s => slotRO.observe(s));
-  fit();
+  layoutDeck();
   $("dlMsg").textContent = "";
   $("dlPdf").hidden = $("dlXlsx").hidden = !downloads;
   if (!downloads) $("dlMsg").textContent = "이 화면에서는 파일 저장을 쓸 수 없습니다. claude.ai에서 열어 주세요.";
@@ -441,12 +474,14 @@ $("dlPdf").onclick = async () => {
   const btn = $("dlPdf"); btn.disabled = true; $("dlMsg").textContent = "PDF 만드는 중…";
   try {
     await document.fonts.ready;
-    const stage = $("stage"); stage.innerHTML = slides(result).join("");
+    const stage = $("stage");
+    stage.innerHTML = "";
+    $("deck").querySelectorAll(".slide").forEach(sl => { const c = sl.cloneNode(true); c.style.transform = ""; stage.append(c); });
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [1600, 900], hotfixes: ["px_scaling"] });
     const els = [...stage.children];
     for (let i = 0; i < els.length; i++) {
-      const cv = await html2canvas(els[i], { scale: 1.5, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      const cv = await html2canvas(els[i], { scale: 1.5, backgroundColor: "#ffffff", useCORS: true, logging: false, width: 1600, height: 900, windowWidth: 1600, windowHeight: 900 });
       if (i) pdf.addPage([1600, 900], "landscape");
       pdf.addImage(cv.toDataURL("image/jpeg", .9), "JPEG", 0, 0, 1600, 900);
     }
