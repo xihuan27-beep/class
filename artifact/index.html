@@ -181,7 +181,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const today = ymd(new Date());
 
-let sample = null, downloads = null, limits = null;
+let sample = null, downloads = null, limits = null, conn = null, connFailed = false;
 let mainFile = null, proofFile = null, mainURL = "", result = null;
 
 // ----- 입력 기억 (이 브라우저에만) -----
@@ -219,9 +219,9 @@ setupDrop("dropMain","fileMain","phMain",(f,url) => {
 setupDrop("dropProof","fileProof","phProof",f => { proofFile = f; });
 
 function ready() {
-  const ok = mainFile && $("start").value && sample;
+  const ok = mainFile && $("start").value && !connFailed;
   $("go").disabled = !ok;
-  $("goHint").textContent = !sample ? "Claude 연결을 준비하고 있습니다…" : ok ? "" : "소재 이미지와 게시 시작일을 넣어 주세요.";
+  $("goHint").textContent = connFailed ? "이 화면에서는 Claude를 쓸 수 없습니다. claude.ai에서 열어 주세요." : ok ? "" : "소재 이미지와 게시 시작일을 넣어 주세요.";
 }
 $("start").oninput = $("end").oninput = () => { ready(); const n = nearby(); $("dateHint").textContent = n.length ? "기간 근처 민감일: " + n.map(x => `${x.date.slice(5)} ${x.name}`).join(", ") : "게시 기간 앞뒤 7일에 등록된 민감일이 없습니다."; };
 
@@ -342,7 +342,12 @@ const errText = e => ERRS[e?.code] || "일시적인 오류입니다. 다시 시�
 // ----- 실행 -----
 $("form").onsubmit = async ev => {
   ev.preventDefault();
-  if (!mainFile || !sample) return;
+  if (!mainFile) return;
+  if (!sample) {
+    $("go").disabled = true; $("goHint").textContent = "Claude 연결을 기다리는 중입니다…";
+    await conn; ready();
+    if (!sample) return;
+  }
   remember();
   const f = { brand: BRAND, campaign: $("campaign").value.trim() || "캠페인", mname: $("mname").value.trim() || "소재",
               start: $("start").value, end: $("end").value, facts: $("facts").value.trim(), model: $("model").value.trim() };
@@ -551,14 +556,16 @@ $("again").onclick = () => {
 };
 
 // ----- Claude 연결 -----
-(async () => {
-  try {
-    sample = await claude.use("sample");
-    downloads = await claude.use("downloads");
-    if (sample) limits = await sample.limits().catch(() => null);
-    if (sample && !limits?.images) sample = null;
-  } catch { sample = null; }
-  if (!sample) { $("goHint").textContent = "이 화면에서는 Claude를 쓸 수 없습니다. claude.ai에서 열어 주세요."; return; }
+// 연결은 백그라운드에서 병렬로 진행하고, 입력은 바로 받는다. 검수 시작을 누를 때만 연결을 기다린다.
+conn = (async () => {
+  const use = n => Promise.resolve().then(() => claude.use(n)).catch(() => null);
+  const [s, d] = await Promise.all([use("sample"), use("downloads")]);
+  downloads = d;
+  if (s) {
+    limits = await s.limits().catch(() => null);
+    if (limits?.images) sample = s;
+  }
+  if (!sample) connFailed = true;
   ready();
 })();
 ready();
