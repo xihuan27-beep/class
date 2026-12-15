@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지면 검수</title>
+<meta name="claude:search" content="지면 광고 소재 이미지를 올리면 Claude가 7개 카테고리 브랜드 세이프티 검수와 시안·원고 비교를 하고, PDF 리포트와 엑셀 체크리스트를 만들어 주는 도구입니다. 소재 JPG를 끌어다 놓고 게시 기간을 입력한 뒤 검수 시작을 누릅니다. 광고 검수, 브랜드 세이프티 리포트, 소재 체크리스트 생성기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1714);--ink:light-dark(#14201c,#e8efe9);--mute:light-dark(#5b6b65,#9db0a8);--line:light-dark(#dfe6e2,#2a3833);--field:light-dark(#f5f8f6,#17221e);--hero:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:light-dark(#1e7b4a,#7fd6a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
+header{background:var(--hero);color:#fff;padding:22px 20px 26px}
+header .in,main{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,5vw,44px)/1.05 'Inter Tight','Noto Sans KR',sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:var(--lime);font-size:15px}
+main{padding:20px 16px 60px}
+.work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;margin-top:-34px}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}}
+.drop{background:var(--field);border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative;overflow:hidden;color:var(--mute)}
+.drop.main{min-height:440px;border-color:#2f7d6d;background:light-dark(#eef6f2,#13201b)}
+.drop.small{min-height:120px;margin-top:14px}
+.drop.over{border-color:var(--coral)}
+.drop img{max-width:100%;max-height:520px;object-fit:contain;display:block}
+.drop.small img{max-height:160px}
+.drop b{color:var(--ink);font-size:17px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop .x{position:absolute;top:8px;right:8px;z-index:2;background:#0009;color:#fff;border:0;border-radius:22px;width:44px;height:44px;padding:0;font-size:20px;cursor:pointer}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;align-self:start}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 5px}
+label small{color:var(--mute);font-weight:400}
+input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #7cc4a8;outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px;display:flex;align-items:center}
+button{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 18px;cursor:pointer;font-weight:700}
+.go{background:var(--hero);color:#fff;width:100%;margin-top:18px;font-size:17px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.sec{background:var(--lime);color:#123}
+.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.steps{list-style:none;padding:0;margin:14px 0 0}
+.steps li{padding:6px 0;font-size:15px;display:flex;gap:8px}
+.steps li::before{content:'○';color:var(--mute)}
+.steps li.run::before{content:'◐';color:var(--coral)}
+.steps li.done::before{content:'●';color:var(--ok)}
+.steps li.fail::before{content:'✕';color:var(--coral)}
+.err{color:var(--coral);font-size:14px}
+#out{margin-top:34px;display:none}
+#out h2{font:700 26px/1.2 'Inter Tight','Noto Sans KR',sans-serif;margin:0 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px;align-items:center}
+.flagbox{background:light-dark(#fff1ee,#2a1512);border-left:5px solid var(--coral);padding:10px 14px;border-radius:6px;margin:10px 0}
+.okbox{background:light-dark(#edf7f0,#12241a);border-left:5px solid var(--ok);padding:10px 14px;border-radius:6px;margin:10px 0}
+.deckwrap{display:grid;gap:16px}
+.slot{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
+.slot>.slide{transform-origin:0 0}
+/* 리포트 슬라이드: 1600x900 고정, 인쇄용이라 항상 밝은 색 */
+.slide{width:1600px;height:900px;background:#fff;color:#1d1d1f;font-family:'Noto Sans KR',sans-serif;padding:56px 70px 44px;position:relative;overflow:hidden}
+.slide h3{font-size:34px;margin:0 0 4px;font-weight:700}
+.slide .sub{font-size:21px;color:#0067ac;font-weight:700;margin-bottom:24px}
+.slide .foot{position:absolute;left:70px;right:70px;bottom:20px;font-size:13px;color:#8a8a8e;display:flex;justify-content:space-between}
+.slide.cover{background:#00463c;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.slide.cover .brand{color:#e6f5c8;font-size:26px;font-weight:700}
+.slide.cover h3{font:700 66px/1.12 'Inter Tight','Noto Sans KR',sans-serif;margin:14px 0 26px}
+.slide.cover .meta{font-size:22px;line-height:1.8;color:#e6f5c8}
+.slide.cover .foot{color:#9fc7bb}
+.srow{display:flex;gap:36px;height:690px}
+.sthumb{flex:0 0 400px;display:flex;justify-content:center;align-items:flex-start}
+.sthumb img{max-width:400px;max-height:690px;object-fit:contain;border:1px solid #ddd}
+.slide table{border-collapse:collapse;width:100%;font-size:16.5px}
+.slide th{background:#2b3a4a;color:#fff;padding:11px;font-weight:500;white-space:nowrap}
+.slide td{border-bottom:1px solid #e3e3e6;padding:10px 12px;vertical-align:middle;line-height:1.5}
+.slide td.c{width:160px;font-weight:700;text-align:center}
+.slide td.r{width:110px;text-align:center;font-weight:700;white-space:nowrap}
+.slide tr.f td{background:#fff4c2}.slide tr.f td.r{color:#c0392b}
+.slide .overall{font-size:16.5px;margin-top:14px}
+.cols{column-count:3;column-gap:40px;font-size:15px;line-height:1.55;height:700px;column-fill:auto}
+.cols h4{font-size:18px;margin:0 0 6px;break-after:avoid}
+.cols h5{font-size:16px;margin:10px 0 3px;break-after:avoid}
+.cols ul{margin:0 0 6px;padding-left:20px}
+.st{font-size:12px;padding:1px 7px;border-radius:9px;margin-left:6px;font-weight:500}
+.st-동일{background:#e3f2e6;color:#1e7b34}.st-차이{background:#fde2e1;color:#c0392b}.st-확인필요{background:#fff4c2;color:#9a6b00}
+.cols .diff{background:#fde2e1}
+#stage{position:fixed;left:-20000px;top:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>지면 검수</h1>
+<p>최종 소재를 넣으면 브랜드 세이프티 리포트(PDF)와 체크리스트(엑셀)가 나옵니다.</p>
+</div></header>
+<main>
+<div class="work">
+  <div>
+    <div class="drop main" id="dropMain">
+      <input type="file" id="fileMain" accept="image/jpeg,image/png,image/webp" aria-label="최종 소재 이미지">
+      <div id="phMain"><b>최종 소재 JPG를 여기에 놓으세요</b><br>또는 눌러서 고르기</div>
+    </div>
+    <div class="drop small" id="dropProof">
+      <input type="file" id="fileProof" accept="image/jpeg,image/png,image/webp" aria-label="원고 교정본 촬영본">
+      <div id="phProof"><b>원고 교정본 촬영본</b> (선택)<br>넣으면 시안·원고 비교까지 합니다</div>
+    </div>
+  </div>
+  <form class="panel" id="form">
+    <div class="two">
+      <div><label for="brand">브랜드</label><input type="text" id="brand" value="우리금융그룹"></div>
+      <div><label for="campaign">캠페인명</label><input type="text" id="campaign" placeholder="예: 12월 유네스코 편"></div>
+    </div>
+    <label for="mname">소재명</label><input type="text" id="mname" placeholder="파일 이름으로 자동 입력">
+    <div class="two">
+      <div><label for="start">게시 시작일</label><input type="date" id="start" required></div>
+      <div><label for="end">게시 종료일 <small>선택</small></label><input type="date" id="end"></div>
+    </div>
+    <p class="note" id="dateHint">게시 기간 앞뒤 7일의 추모·민감일을 자동으로 대조합니다.</p>
+    <details>
+      <summary>더 입력하기 — 사실관계, 모델, 확인자</summary>
+      <label for="facts">사실관계 메모 <small>이미지로는 알 수 없는 정보</small></label>
+      <textarea id="facts" placeholder="예: 인물은 생성형 AI로 제작, 유네스코 로고 사용 권한 확인 완료"></textarea>
+      <label for="model">모델명 <small>모델 기용 시</small></label><input type="text" id="model">
+      <div class="three">
+        <div><label for="r1">실무</label><input type="text" id="r1"></div>
+        <div><label for="r2">검수자</label><input type="text" id="r2"></div>
+        <div><label for="r3">팀장</label><input type="text" id="r3"></div>
+      </div>
+    </details>
+    <button class="go" id="go" type="submit" disabled>검수 시작</button>
+    <p class="note" id="goHint">소재 이미지와 게시 시작일을 넣어 주세요.</p>
+    <ul class="steps" id="steps" hidden></ul>
+    <p class="err" id="err"></p>
+    <p class="note">검수는 이 페이지를 연 사람의 Claude 계정으로 실행되며, 처음 한 번 허용을 묻습니다. AI 결과는 참고 의견이므로 담당자 확인 후 송부하세요.</p>
+  </form>
+</div>
+
+<section id="out">
+  <h2 id="outTitle">검수 결과</h2>
+  <div id="verdict"></div>
+  <div class="bar">
+    <button class="sec" id="dlPdf" type="button">PDF 리포트 저장</button>
+    <button class="sec" id="dlXlsx" type="button">체크리스트 엑셀 저장</button>
+    <button class="ghost" id="again" type="button">다른 소재 검수</button>
+    <span class="note" id="dlMsg"></span>
+  </div>
+  <div class="deckwrap" id="deck"></div>
+</section>
+<div id="stage" aria-hidden="true"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+{
+const CATS = [
+  ["혐오·차별·편향","성별·연령·직업·지역·인종·종교·장애·외모에 대한 차별·비하·고정관념 등 이슈 요소를 포함하고 있나요?"],
+  ["사회·정치 민감성","정치적 해석 가능성(선거 시기 특정 정당 연상 색상·문구·구도 포함), 사회 갈등 이슈를 연상시키는 요소를 포함하고 있나요?"],
+  ["젠더 감수성","성역할 고정관념, 성적 대상화, 젠더 갈등 유발 표현이 있나요?"],
+  ["오인·오해 소지","의도와 다르게 읽힐 수 있는 중의적 표현, 밈·신조어의 부정적 맥락 요소가 있나요?"],
+  ["추모·민감일 충돌","게시 예정일이 사회적 추모·참사일과 겹치나요?"],
+  ["저작권·초상권","타인의 저작물·인물·로고·상표 무단 사용 가능성이 있나요?"],
+  ["브랜드 적합성","해당 브랜드의 톤·가치와 상충하나요?"]
+];
+const LEVELS = ["매우 낮음","낮음","중간","높음","매우 높음"];
+const flagged = l => LEVELS.indexOf(l) >= 2 || LEVELS.indexOf(l) < 0;
+// 추모·민감일 캘린더 — 새 사건이 생기면 이 목록에 추가해야 반영됩니다.
+const CAL = [
+  ["02-18","대구 지하철 참사 추모일 (2003)"],["03-26","천안함 피격 사건 (2010)"],["04-03","제주 4·3 희생자 추념일"],
+  ["04-16","세월호 참사 추모일 (2014)"],["04-19","4·19 혁명 기념일"],["05-18","5·18 민주화운동 기념일"],["06-06","현충일"],
+  ["06-24","화성 리튬전지 공장 화재 참사 (2024)"],["06-25","6·25 전쟁일"],["06-29","삼풍백화점 붕괴 참사 (1995)"],
+  ["07-15","오송 지하차도 참사 (2023)"],["08-15","광복절 — 한일 관계 연상 요소 주의"],["10-29","이태원 참사 추모일 (2022)"],
+  ["11-23","연평도 포격 사건 (2010)"],["12-29","제주항공 여객기 참사 추모일 (2024)"],
+  ["2026-06-03","제9회 전국동시지방선거 — 정당 연상 색상·기호 주의"]
+];
+const TONE = "신뢰·안정·책임감, 고객 중심, 사회적 가치. 과장·불안 조장·경쟁사 비방과 상충.";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const today = ymd(new Date());
+
+let sample = null, downloads = null, limits = null;
+let mainFile = null, proofFile = null, mainURL = "", result = null;
+
+// ----- 입력 기억 (이 브라우저에만) -----
+const KEEP = ["brand","campaign","r1","r2","r3"];
+try { const s = JSON.parse(localStorage.getItem("jimyeon") || "{}"); KEEP.forEach(k => { if (s[k]) $(k).value = s[k]; }); } catch {}
+const remember = () => { try { localStorage.setItem("jimyeon", JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch {} };
+
+// ----- 파일 넣기 -----
+function setupDrop(dropId, inputId, phId, onFile) {
+  const drop = $(dropId), input = $(inputId), ph = $(phId), html0 = ph.innerHTML;
+  const show = f => {
+    if (!f) { ph.innerHTML = html0; onFile(null); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { $("err").textContent = "JPG, PNG, WebP 이미지만 넣을 수 있습니다."; return; }
+    $("err").textContent = "";
+    const url = URL.createObjectURL(f);
+    ph.innerHTML = "";
+    const img = new Image(); img.src = url; img.alt = f.name;
+    const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label","빼기");
+    x.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); input.value = ""; show(null); };
+    ph.append(img, x);
+    onFile(f, url);
+  };
+  input.onchange = () => show(input.files[0]);
+  drop.ondragover = ev => { ev.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = ev => { ev.preventDefault(); drop.classList.remove("over"); show(ev.dataTransfer.files[0]); };
+}
+setupDrop("dropMain","fileMain","phMain",(f,url) => {
+  mainFile = f; mainURL = url || "";
+  if (f && !$("mname").value) $("mname").value = f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ");
+  ready();
+});
+setupDrop("dropProof","fileProof","phProof",f => { proofFile = f; });
+
+function ready() {
+  const ok = mainFile && $("start").value && sample;
+  $("go").disabled = !ok;
+  $("goHint").textContent = !sample ? "Claude 연결을 준비하고 있습니다…" : ok ? "" : "소재 이미지와 게시 시작일을 넣어 주세요.";
+}
+$("start").oninput = $("end").oninput = () => { ready(); const n = nearby(); $("dateHint").textContent = n.length ? "기간 근처 민감일: " + n.map(x => `${x.date.slice(5)} ${x.name}`).join(", ") : "게시 기간 앞뒤 7일에 등록된 민감일이 없습니다."; };
+
+// ----- 민감일 -----
+function nearby() {
+  const s = $("start").value, e = $("end").value || s;
+  if (!s) return [];
+  const first = parseD(s < e ? s : e), last = parseD(s < e ? e : s);
+  const lo = new Date(first); lo.setDate(lo.getDate()-7);
+  const hi = new Date(last); hi.setDate(hi.getDate()+7);
+  const out = [];
+  for (const [d, name] of CAL) {
+    const cands = d.length === 5 ? [lo.getFullYear(), hi.getFullYear()].filter((v,i,a)=>a.indexOf(v)===i).map(y => parseD(`${y}-${d}`)) : [parseD(d)];
+    for (const c of cands) {
+      if (c < lo || c > hi) continue;
+      const when = c >= first && c <= last ? "게시 기간 중" : c < first ? `게시 시작 ${Math.round((first-c)/864e5)}일 전` : `게시 종료 ${Math.round((c-last)/864e5)}일 후`;
+      out.push({ date: ymd(c), name, when });
+    }
+  }
+  return out.sort((a,b) => a.date < b.date ? -1 : 1);
+}
+
+// ----- 이미지 준비: 전체 + 세로 3분할 확대본 -----
+async function tiles(file, n) {
+  const bmp = await createImageBitmap(file);
+  const out = [];
+  const cut = async (sy, sh) => {
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, sh));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width*scale); c.height = Math.round(sh*scale);
+    c.getContext("2d").drawImage(bmp, 0, sy, bmp.width, sh, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(r, "image/jpeg", .92));
+  };
+  out.push(await cut(0, bmp.height));
+  const step = Math.floor(bmp.height / n);
+  for (let i = 0; i < n && n > 1; i++) {
+    const top = Math.max(0, i*step - Math.floor(step/10)), bottom = Math.min(bmp.height, (i+1)*step + Math.floor(step/10));
+    out.push(await cut(top, bottom - top));
+  }
+  return out;
+}
+async function toDataURL(file, max = 1400) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width*s); c.height = Math.round(bmp.height*s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return { url: c.toDataURL("image/jpeg", .9), w: c.width, h: c.height };
+}
+
+// ----- 프롬프트 -----
+function safetyPrompt(f, near) {
+  return `너는 금융그룹 광고 지면 소재의 브랜드 세이프티 검수자다. 보이는 것만 근거로 판단하고, 이미지로 확인할 수 없는 사실은 '확인 필요'로 적는다. 추측으로 리스크를 낮추지도 부풀리지도 마라. 한국어로 답한다.
+
+${f.brand} ${f.campaign} / '${f.mname}' 브랜드 세이프티 리포트를 작성한다. 첨부 이미지는 최종 지면 소재다.
+
+[검수 가이드라인]
+${CATS.map(([c,q]) => `- ${c}: ${q}`).join("\n")}
+
+[게시 기간] ${f.start}${f.end && f.end !== f.start ? " ~ " + f.end : ""}
+[게시 기간 전후 등록된 추모·민감일 — 팀 캘린더 기준. 이 목록 밖이라도 아는 것이 있으면 지적]
+${near.length ? near.map(x => `- ${x.date} ${x.name} (${x.when})`).join("\n") : "- (등록된 민감일 없음)"}
+
+[브랜드 톤·가치] ${TONE}
+[제작팀이 확인해 준 사실관계] ${f.facts || "(없음)"}
+
+규칙: 7개 카테고리를 위 순서대로 빠짐없이 한 번씩 평가. risk는 "매우 낮음","낮음","중간","높음","매우 높음" 중 하나. comment에는 소재 속 구체 요소(문구·인물·로고·색상)를 근거로 2~3문장, 권장 조치가 있으면 함께. 고유명사·수치·날짜 표기가 사실과 다를 수 있으면 '오인·오해 소지'에서 지적.
+
+JSON 하나로만 답하라:
+{"summary":"소재에 보이는 주요 카피·이미지·로고 요약 2~3문장","items":[{"category":"혐오·차별·편향","risk":"매우 낮음","comment":"..."}],"overall":"종합 의견 1~2문장"}`;
+}
+function comparePrompt(f, nMain) {
+  return `너는 광고 지면 교정 검수자다. 한국어로 답한다.
+'${f.mname}'의 최종 시안과 원고 교정본 촬영본을 비교해서 오탈자나 차이가 없는지 검수해라.
+첨부 이미지 순서: 1~${nMain}번은 최종 시안(1번 전체, 이후는 위에서부터 부분 확대), ${nMain+1}번부터는 원고 교정본 촬영본(첫 장 전체, 이후 부분 확대). 확대본으로 작은 글씨까지 대조해라.
+
+구성:
+1. 텍스트 및 카피 검수 — 영역별(상단 서브 카피, 메인 타이틀, 본문, 슬로건, 하단 안내·고지 문구 등) 문구를 「」로 인용하고 동일 여부. 줄바꿈·쉼표·문장부호·띄어쓰기까지 비교.
+2. 비주얼 및 이미지 검수 — 메인 이미지, 배경.
+3. 로고 및 엠블럼 검수 — 로고 종류·순서·누락.
+4. 레이아웃 및 출력 특성 검수 — 배치 순서, 위치·비율. 촬영본이라 생기는 왜곡·색감 차이는 디자인 차이와 구분해 '인쇄/촬영 특성'으로.
+읽을 수 없는 글자는 추측하지 말고 status를 "확인필요"로.
+
+JSON 하나로만 답하라:
+{"sections":[{"title":"1. 텍스트 및 카피 검수","groups":[{"heading":"상단 서브 카피","lines":["「...」 동일"],"status":"동일|차이|확인필요"}]}],
+"differences":[{"location":"","draft":"시안 표기","proof":"원고 표기","note":""}],
+"summary":[{"label":"텍스트/카피","result":"이상 없음"}],
+"verdict":"일치|차이있음|확인필요","verdict_text":"예: 시안 ↔ 원고 출력물 콘텐츠 기준 100% 일치"}
+differences는 없으면 빈 배열.`;
+}
+
+function normSafety(j) {
+  const items = Array.isArray(j?.items) ? j.items : [];
+  return {
+    summary: String(j?.summary || ""), overall: String(j?.overall || ""),
+    items: CATS.map(([c]) => {
+      const it = items.find(x => x && String(x.category).replace(/\s/g,"") === c.replace(/\s/g,""));
+      return it ? { category: c, risk: LEVELS.includes(it.risk) ? it.risk : "확인필요", comment: String(it.comment || "") }
+                : { category: c, risk: "확인필요", comment: "AI 응답에 이 카테고리가 빠졌습니다. 직접 확인하세요." };
+    })
+  };
+}
+function normCompare(j) {
+  const arr = v => Array.isArray(v) ? v : [];
+  return {
+    sections: arr(j?.sections).map(s => ({ title: String(s?.title||""), groups: arr(s?.groups).map(g => ({ heading: String(g?.heading||""), lines: arr(g?.lines).map(String), status: ["동일","차이","확인필요"].includes(g?.status) ? g.status : "확인필요" })) })),
+    differences: arr(j?.differences).map(d => ({ location: String(d?.location||""), draft: String(d?.draft||""), proof: String(d?.proof||""), note: String(d?.note||"") })),
+    summary: arr(j?.summary).map(s => ({ label: String(s?.label||""), result: String(s?.result||"") })),
+    verdict: ["일치","차이있음","확인필요"].includes(j?.verdict) ? j.verdict : "확인필요",
+    verdict_text: String(j?.verdict_text || "")
+  };
+}
+
+// ----- 진행 표시 -----
+function steps(list) { const ul = $("steps"); ul.hidden = false; ul.innerHTML = list.map((s,i) => `<li id="st${i}">${esc(s)}</li>`).join(""); }
+const mark = (i, cls, txt) => { const li = $("st"+i); if (!li) return; li.className = cls; if (txt) li.textContent = txt; };
+const ERRS = { not_granted: "Claude 사용을 허용해야 검수할 수 있습니다.", sampling_disabled: "이 계정에서는 Claude를 쓸 수 없습니다.", rate_limited: "사용 한도에 걸렸습니다. 잠시 후 다시 시도하세요.", refused: "Claude가 이 요청을 거절했습니다.", image_rejected: "이미지를 처리할 수 없습니다. 다른 파일로 시도하세요.", invalid_json: "응답 형식이 깨졌습니다. 다시 시도하세요.", session_expired: "다시 로그인해야 합니다.", images_unavailable: "이 화면에서는 이미지를 보낼 수 없습니다." };
+const errText = e => ERRS[e?.code] || "일시적인 오류입니다. 다시 시도하세요.";
+
+// ----- 실행 -----
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  if (!mainFile || !sample) return;
+  remember();
+  const f = { brand: $("brand").value.trim(), campaign: $("campaign").value.trim() || "캠페인", mname: $("mname").value.trim() || "소재",
+              start: $("start").value, end: $("end").value, facts: $("facts").value.trim(), model: $("model").value.trim(),
+              r: { 실무: $("r1").value.trim(), 검수자: $("r2").value.trim(), 팀장: $("r3").value.trim() } };
+  const near = nearby();
+  $("go").disabled = true; $("err").textContent = "";
+  steps(["7개 카테고리 브랜드 세이프티 검수", proofFile ? "시안·원고 비교" : "시안·원고 비교 (원고 없음 — 건너뜀)", "리포트 만들기"]);
+  const res = { f, near, safety: null, compare: null, safetyErr: "", compareErr: "" };
+  const maxImg = limits?.images?.maxCount || 1;
+  try {
+    mark(0, "run");
+    const [full] = await tiles(mainFile, 1);
+    res.safety = normSafety(await sample.json(safetyPrompt(f, near), { images: [full], modelTier: "complex" }));
+    mark(0, "done");
+  } catch (e) { res.safetyErr = errText(e); mark(0, "fail", "세이프티 검수 실패 — " + res.safetyErr); }
+  if (proofFile) {
+    try {
+      mark(1, "run");
+      const per = maxImg >= 8 ? 3 : maxImg >= 4 ? 1 : 0;
+      const a = await tiles(mainFile, per || 1), b = await tiles(proofFile, per || 1);
+      const A = per ? a : a.slice(0,1), B = per ? b : b.slice(0,1);
+      res.compare = normCompare(await sample.json(comparePrompt(f, A.length), { images: [...A, ...B], modelTier: "complex" }));
+      mark(1, "done");
+    } catch (e) { res.compareErr = errText(e); mark(1, "fail", "시안·원고 비교 실패 — " + res.compareErr); }
+  } else mark(1, "done");
+  mark(2, "run");
+  res.img = await toDataURL(mainFile);
+  result = res;
+  render(res);
+  mark(2, "done");
+  ready();
+  $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+// ----- 리포트 슬라이드 -----
+function slides(r) {
+  const { f } = r;
+  const foot = n => `<div class="foot"><span>${esc(f.brand)} · ${esc(f.campaign)} · AI 검수 결과는 담당자 확인을 거친 참고 자료입니다</span><span>${n}</span></div>`;
+  const period = f.start + (f.end && f.end !== f.start ? " ~ " + f.end : "");
+  const out = [];
+  out.push(`<div class="slide cover"><div class="brand">${esc(f.brand)}</div><h3>${esc(f.campaign)}<br>브랜드 세이프티 리포트</h3>
+<div class="meta">${esc(f.mname)}<br>게시 기간 ${esc(period)}<br>작성일 ${esc(today)} · 검수 엔진 클로드</div>${foot(1)}</div>`);
+  const head = `<h3>클로드 세이프티 검수 이슈 요소 필터링</h3><div class="sub">① ${esc(f.mname)}</div>`;
+  if (r.safety) {
+    const rows = r.safety.items.map(it => `<tr class="${flagged(it.risk) ? "f" : ""}"><td class="c">${esc(it.category)}</td><td class="r">${esc(it.risk)}</td><td>${esc(it.comment)}</td></tr>`).join("");
+    out.push(`<div class="slide">${head}<div class="srow"><div class="sthumb"><img src="${r.img.url}" alt=""></div>
+<div style="flex:1"><table><tr><th>카테고리</th><th>리스크 수준</th><th>검토 / 의견</th></tr>${rows}</table>
+<p class="overall"><b>종합</b> ${esc(r.safety.overall)}</p></div></div>${foot(2)}</div>`);
+  } else out.push(`<div class="slide">${head}<p style="color:#c0392b;font-size:22px">검수 실패: ${esc(r.safetyErr)}</p>${foot(2)}</div>`);
+  if (proofFile || r.compare || r.compareErr) {
+    const h = `<h3>${esc(f.mname)} 시안과 원고 비교 AI 리포트</h3><div class="sub">클로드 검수</div>`;
+    if (r.compare) {
+      const c = r.compare;
+      let b = c.sections.map(s => `<h4>${esc(s.title)}</h4>` + s.groups.map(g => `<h5>○ ${esc(g.heading)}<span class="st st-${esc(g.status)}">${esc(g.status)}</span></h5><ul>${g.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`).join("")).join("");
+      if (c.differences.length) b += `<h4>발견된 차이</h4><ul>${c.differences.map(d => `<li class="diff">[${esc(d.location)}] 시안 「${esc(d.draft)}」 ↔ 원고 「${esc(d.proof)}」 ${esc(d.note)}</li>`).join("")}</ul>`;
+      b += `<h4>최종 검수 결과</h4><p><b>${esc(c.verdict_text || c.verdict)}</b></p><ul>${c.summary.map(s => `<li>${esc(s.label)}: <b>${esc(s.result)}</b></li>`).join("")}</ul>`;
+      out.push(`<div class="slide">${h}<div class="cols">${b}</div>${foot(3)}</div>`);
+    } else out.push(`<div class="slide">${h}<p style="color:#c0392b;font-size:22px">비교 실패: ${esc(r.compareErr)}</p>${foot(3)}</div>`);
+  }
+  return out;
+}
+
+const fit = () => document.querySelectorAll(".slot").forEach(s => { const sl = s.firstElementChild; const k = s.clientWidth / 1600; sl.style.transform = `scale(${k})`; s.style.height = 900*k + "px"; });
+const slotRO = new ResizeObserver(fit);
+
+function render(r) {
+  $("out").style.display = "block";
+  $("outTitle").textContent = `${r.f.mname} 검수 결과`;
+  const flags = r.safety ? r.safety.items.filter(i => flagged(i.risk)) : [];
+  const diffs = r.compare ? r.compare.differences : [];
+  let v = "";
+  if (r.safetyErr || r.compareErr) v += `<div class="flagbox"><b>검수 일부 실패</b> — 리포트에 실패로 표시됩니다. 다시 돌리거나 직접 검수하세요.</div>`;
+  if (flags.length) v += `<div class="flagbox"><b>확인 필요 ${flags.length}건</b> — ${flags.map(i => esc(`${i.category}(${i.risk})`)).join(", ")}</div>`;
+  if (diffs.length) v += `<div class="flagbox"><b>시안·원고 차이 ${diffs.length}건</b> — ${diffs.map(d => esc(d.location)).join(", ")}</div>`;
+  if (!v) v = `<div class="okbox"><b>AI 검수상 이슈 없음</b> — 체크리스트의 사람 확인 칸은 직접 채워 주세요.</div>`;
+  $("verdict").innerHTML = v;
+  $("deck").innerHTML = slides(r).map(s => `<div class="slot">${s}</div>`).join("");
+  document.querySelectorAll(".slot").forEach(s => slotRO.observe(s));
+  fit();
+  $("dlMsg").textContent = "";
+  $("dlPdf").hidden = $("dlXlsx").hidden = !downloads;
+  if (!downloads) $("dlMsg").textContent = "이 화면에서는 파일 저장을 쓸 수 없습니다. claude.ai에서 열어 주세요.";
+}
+
+const fname = (r, kind, ext) => `${r.f.brand}_${r.f.campaign}_${r.f.mname}_${kind}_${today.replace(/-/g,"").slice(2)}.${ext}`.replace(/[\\/:*?"<>|\s]+/g, "_");
+
+async function save(filename, data) {
+  try { await downloads.save({ filename, data }); $("dlMsg").textContent = "저장했습니다."; }
+  catch (e) { $("dlMsg").textContent = e?.code === "declined" ? "저장을 취소했습니다." : "저장하지 못했습니다. 다시 시도하세요."; }
+}
+
+$("dlPdf").onclick = async () => {
+  if (!result || !downloads) return;
+  const btn = $("dlPdf"); btn.disabled = true; $("dlMsg").textContent = "PDF 만드는 중…";
+  try {
+    await document.fonts.ready;
+    const stage = $("stage"); stage.innerHTML = slides(result).join("");
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [1600, 900], hotfixes: ["px_scaling"] });
+    const els = [...stage.children];
+    for (let i = 0; i < els.length; i++) {
+      const cv = await html2canvas(els[i], { scale: 1.5, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      if (i) pdf.addPage([1600, 900], "landscape");
+      pdf.addImage(cv.toDataURL("image/jpeg", .9), "JPEG", 0, 0, 1600, 900);
+    }
+    stage.innerHTML = "";
+    await save(fname(result, "브랜드세이프티리포트", "pdf"), pdf.output("blob"));
+  } catch (e) { $("dlMsg").textContent = "PDF를 만들지 못했습니다."; }
+  btn.disabled = false;
+};
+
+$("dlXlsx").onclick = async () => {
+  if (!result || !downloads) return;
+  const r = result, btn = $("dlXlsx"); btn.disabled = true;
+  try {
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("소재 체크리스트");
+    ws.columns = [{ width: 22 }, { width: 12 }, { width: 44 }, { width: 3 }];
+    const navy = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2B3A4A" } };
+    const fill = c => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
+    ws.mergeCells("A1:C1"); ws.getCell("A1").value = "소재 체크리스트"; ws.getCell("A1").font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } }; ws.getCell("A1").fill = navy;
+    ws.getCell("A2").value = `${r.f.brand} ${r.f.campaign} — ${r.f.mname}`;
+    ws.getCell("A3").value = today; ws.getCell("A3").font = { bold: true, color: { argb: "FF7A5C00" } };
+    ["체크리스트","이상유무","비고"].forEach((h,i) => { const c = ws.getCell(4, i+1); c.value = h; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = navy; });
+
+    const s = r.safety, c = r.compare;
+    const fl = s ? s.items.filter(i => flagged(i.risk)) : [];
+    const cr = s ? s.items.find(i => i.category === "저작권·초상권") : null;
+    const safety = !s ? ["확인필요", "AI 검수 실패"] : fl.length ? ["확인필요", "리스크: " + fl.map(i => `${i.category}(${i.risk})`).join(", ")] : ["이상없음", "전 카테고리 '낮음' 이하"];
+    const compare = !proofFile && !c ? ["미확인", "원고 교정본 미첨부"] : !c ? ["확인필요", "비교 실패"] :
+      [c.verdict === "일치" ? "이상없음" : c.verdict === "차이있음" ? "이상있음" : "확인필요", c.differences.length ? `차이 ${c.differences.length}건 (리포트 참조)` : "비교대조 이상없음"];
+    const typo = !c ? ["미확인", "원고 비교 없음 — 직접 확인"] : c.differences.length ? ["이상있음", c.differences.map(d => `${d.location}: ${d.draft}→${d.proof}`).join("; ").slice(0, 250)] : ["이상없음", "AI 대조 결과 오탈자 없음"];
+    const rows = [
+      ["그룹 폴리시","미확인",""],
+      ...(r.f.model ? [[`모델 (${r.f.model})`,"미확인",""]] : []),
+      ["모델 (초상권)","미확인", cr && flagged(cr.risk) ? "AI 의견: " + cr.comment.slice(0, 200) : ""],
+      ["모델 (저작권)","미확인", r.f.facts.split("\n")[0].slice(0, 120)],
+      ["고유명사","미확인","AI 리포트 '오인·오해 소지' 의견 참고"],
+      ["오탈자", ...typo], ["AI 세이프티 리포트", ...safety], ["최종시안, 원고", ...compare]
+    ];
+    let row = 5;
+    const dv = { type: "list", allowBlank: true, formulae: ['"이상없음,확인필요,이상있음,미확인"'] };
+    for (const [a, b, note] of rows) {
+      ws.getCell(row,1).value = a; ws.getCell(row,1).fill = fill("FFF2F2F2");
+      const st = ws.getCell(row,2); st.value = b; st.dataValidation = dv; if (b !== "이상없음") st.fill = fill("FFFFF4C2");
+      ws.getCell(row,3).value = note || "-";
+      row++;
+    }
+    for (const role of ["실무","검수자","팀장"]) {
+      ws.getCell(row,1).value = `${role} 확인`;
+      const st = ws.getCell(row,2); st.value = "미확인"; st.font = { color: { argb: "FFC0392B" } };
+      st.dataValidation = { type: "list", allowBlank: true, formulae: ['"확인완료,미확인"'] };
+      ws.getCell(row,3).value = r.f.r[role] ? `${r.f.r[role]} 확인` : "";
+      [1,2,3].forEach(k => ws.getCell(row,k).fill = fill("FFF7F0DE"));
+      row++;
+    }
+    for (let i = 5; i < row; i++) { ws.getRow(i).height = 30; [1,2,3].forEach(k => ws.getCell(i,k).alignment = { wrapText: true, vertical: "middle" }); }
+    const id = wb.addImage({ base64: r.img.url, extension: "jpeg" });
+    const w = 300, h = Math.round(300 * r.img.h / r.img.w);
+    ws.addImage(id, { tl: { col: 4, row: 0 }, ext: { width: w, height: h } });
+    const buf = await wb.xlsx.writeBuffer();
+    await save(fname(r, "체크리스트", "xlsx"), new Blob([buf]));
+  } catch (e) { $("dlMsg").textContent = "엑셀을 만들지 못했습니다."; }
+  btn.disabled = false;
+};
+
+$("again").onclick = () => {
+  $("fileMain").value = ""; $("fileProof").value = "";
+  $("fileMain").dispatchEvent(new Event("change")); $("fileProof").dispatchEvent(new Event("change"));
+  $("mname").value = ""; $("facts").value = ""; $("model").value = "";
+  $("out").style.display = "none"; $("steps").hidden = true; result = null;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+// ----- Claude 연결 -----
+(async () => {
+  try {
+    sample = await claude.use("sample");
+    downloads = await claude.use("downloads");
+    if (sample) limits = await sample.limits().catch(() => null);
+    if (sample && !limits?.images) sample = null;
+  } catch { sample = null; }
+  if (!sample) { $("goHint").textContent = "이 화면에서는 Claude를 쓸 수 없습니다. claude.ai에서 열어 주세요."; return; }
+  ready();
+})();
+ready();
+}
+</script>
+</body>
+</html>
