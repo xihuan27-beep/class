@@ -1,0 +1,6 @@
+anthropic>=2.21
+openai>=3.0
+openpyxl>=3.1
+pillow>=10
+pyyaml>=6
+playwright>=1.48

@@ -1,0 +1,24 @@
+# 지면 검수 작업 설정 예시 — 소재마다 복사해서 수정하세요. 경로는 이 파일 기준 상대경로.
+brand: 우리금융그룹
+campaign: 12월 예시 캠페인 편
+date: 2026-12-15                  # 리포트 작성일 (생략 시 오늘)
+engines: [claude, openai]         # 둘 다 돌려서 교차 검수
+# claude_model: claude-opus-5-5
+# openai_model: gpt-5             # 또는 환경변수 OPENAI_MODEL
+brand_tone: 신뢰·안정·책임감, 고객 중심, 사회적 가치. 과장·불안 조장·경쟁사 비방과 상충.
+output_dir: ../out/example
+reviewers:
+  실무: 홍길동 사원
+  검수자: 김검수 부장
+  팀장: 이팀장 팀장
+
+materials:
+  - name: 그룹 브랜드 지면
+    image: sample/material_a.png          # 최종 소재 (JPG/PNG)
+    proof: sample/proof_a.png             # 원고 교정본 촬영본 (없으면 비교 생략)
+    post_dates: [2026-12-14, 2026-12-16]  # 실제 게시 예정일 → 민감일 자동 대조
+    model_name: 모델명                     # 모델 기용 시 체크리스트에 행 추가 (선택)
+    facts: |                              # 이미지로는 알 수 없는 사실관계 (AI에 전달)
+      인물 이미지는 생성형 AI로 제작, 로고 사용 권한 확인 완료.
+    checks:                               # 사람이 이미 확인한 항목은 미리 기입 가능 (선택)
+      그룹 폴리시: {status: 이상없음, note: 확인 완료}
