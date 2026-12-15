@@ -181,7 +181,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const today = ymd(new Date());
 
-let sample = null, downloads = null, limits = null, conn = null, connFailed = false;
+let sample = null, downloads = null, limits = null, conn = null, connFailed = "";
 let mainFile = null, proofFile = null, mainURL = "", result = null;
 
 // ----- 입력 기억 (이 브라우저에만) -----
@@ -221,7 +221,7 @@ setupDrop("dropProof","fileProof","phProof",f => { proofFile = f; });
 function ready() {
   const ok = mainFile && $("start").value && !connFailed;
   $("go").disabled = !ok;
-  $("goHint").textContent = connFailed ? "이 화면에서는 Claude를 쓸 수 없습니다. claude.ai에서 열어 주세요." : ok ? "" : "소재 이미지와 게시 시작일을 넣어 주세요.";
+  $("goHint").textContent = connFailed ? connFailed : ok ? "" : "소재 이미지와 게시 시작일을 넣어 주세요.";
 }
 $("start").oninput = $("end").oninput = () => { ready(); const n = nearby(); $("dateHint").textContent = n.length ? "기간 근처 민감일: " + n.map(x => `${x.date.slice(5)} ${x.name}`).join(", ") : "게시 기간 앞뒤 7일에 등록된 민감일이 없습니다."; };
 
@@ -558,14 +558,16 @@ $("again").onclick = () => {
 // ----- Claude 연결 -----
 // 연결은 백그라운드에서 병렬로 진행하고, 입력은 바로 받는다. 검수 시작을 누를 때만 연결을 기다린다.
 conn = (async () => {
+  if (!window.claude) { connFailed = "[연결 코드 A] 이 창은 Claude 화면이 아닙니다. 브라우저에서 claude.ai에 로그인한 뒤 공유 링크를 열어 주세요."; return ready(); }
   const use = n => Promise.resolve().then(() => claude.use(n)).catch(() => null);
   const [s, d] = await Promise.all([use("sample"), use("downloads")]);
   downloads = d;
-  if (s) {
+  if (!s) connFailed = "[연결 코드 B] 이 창에서는 Claude를 부를 수 없습니다. 미리보기 창·앱 안 창이 아니라, 브라우저 주소창에 claude.ai/artifact/… 링크를 직접 열어 주세요.";
+  else {
     limits = await s.limits().catch(() => null);
     if (limits?.images) sample = s;
+    else connFailed = "[연결 코드 C] Claude는 연결됐지만 이 앱에서는 이미지를 보낼 수 없습니다. PC 브라우저의 claude.ai에서 열어 주세요.";
   }
-  if (!sample) connFailed = true;
   ready();
 })();
 ready();
