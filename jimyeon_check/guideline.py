@@ -117,7 +117,7 @@ SYSTEM = (
 
 def safety_prompt(brand, campaign, material, post_dates, nearby_dates, facts, brand_tone):
     guide = "\n".join(f"- {c}: {q}" for c, q in CATEGORIES)
-    dates = ", ".join(post_dates) if post_dates else "미정"
+    dates = " ~ ".join(sorted(post_dates)) if post_dates else "미정"
     near = "\n".join(f"- {d['date']} {d['name']} ({d['note']})" for d in nearby_dates) or "- (등록된 민감일 없음)"
     return f"""{brand} {campaign} / '{material}' 브랜드 세이프티 리포트를 작성한다.
 첨부한 지면 소재 이미지를 아래 검수 가이드라인 7개 카테고리별로 점검해라.
@@ -125,7 +125,7 @@ def safety_prompt(brand, campaign, material, post_dates, nearby_dates, facts, br
 [검수 가이드라인]
 {guide}
 
-[게시 예정일] {dates}
+[게시 기간] {dates}
 [게시일 전후 등록된 추모·민감일 — 내부 캘린더 기준, 이 목록 밖의 날짜도 알면 지적]
 {near}
 

@@ -18,22 +18,29 @@ def _as_date(s):
 
 
 def nearby(post_dates, calendar, window_days=7):
-    """게시일 ±window_days 안의 민감일. 'MM-DD'는 매년 반복, 'YYYY-MM-DD'는 그 날만."""
+    """게시 기간(가장 이른 날~가장 늦은 날) 전후 window_days 안의 민감일.
+    'MM-DD'는 매년 반복, 'YYYY-MM-DD'는 그 날만."""
+    if not post_dates:
+        return []
+    ds = sorted(_as_date(p) for p in post_dates)
+    first, last = ds[0], ds[-1]
+    lo, hi = first - dt.timedelta(days=window_days), last + dt.timedelta(days=window_days)
     hits = {}
-    for p in post_dates:
-        p = _as_date(p)
-        for ev in calendar:
-            raw = str(ev["date"])
-            if len(raw) == 5:  # MM-DD
-                cands = [dt.date(y, int(raw[:2]), int(raw[3:])) for y in (p.year - 1, p.year, p.year + 1)]
+    for ev in calendar:
+        raw = str(ev["date"])
+        if len(raw) == 5:  # MM-DD
+            cands = [dt.date(y, int(raw[:2]), int(raw[3:])) for y in range(lo.year, hi.year + 1)]
+        else:
+            cands = [_as_date(raw)]
+        for d in cands:
+            if not lo <= d <= hi:
+                continue
+            if first <= d <= last:
+                when = "게시 기간 중"
+            elif d < first:
+                when = f"{'게시일' if first == last else '게시 시작'} {(first - d).days}일 전"
             else:
-                cands = [_as_date(raw)]
-            for d in cands:
-                gap = (d - p).days
-                if abs(gap) <= window_days:
-                    when = "당일" if gap == 0 else (f"{gap}일 후" if gap > 0 else f"{-gap}일 전")
-                    hits[(d, ev["name"])] = {
-                        "date": d.isoformat(), "name": ev["name"],
-                        "note": f"게시일 {p.isoformat()} 기준 {when}" + (f" · {ev['note']}" if ev.get("note") else ""),
-                    }
+                when = f"{'게시일' if first == last else '게시 종료'} {(d - last).days}일 후"
+            hits[(d, ev["name"])] = {"date": d.isoformat(), "name": ev["name"],
+                                     "note": when + (f" · {ev['note']}" if ev.get("note") else "")}
     return [hits[k] for k in sorted(hits)]

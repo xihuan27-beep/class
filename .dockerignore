@@ -1,0 +1,6 @@
+.git
+out
+data
+.venv
+examples
+**/__pycache__
