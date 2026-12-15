@@ -120,15 +120,10 @@ button{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 18px;c
     </div>
     <p class="note" id="dateHint">게시 기간 앞뒤 7일의 추모·민감일을 자동으로 대조합니다.</p>
     <details>
-      <summary>더 입력하기 — 사실관계, 모델, 확인자</summary>
+      <summary>더 입력하기 — 사실관계, 모델</summary>
       <label for="facts">사실관계 메모 <small>이미지로는 알 수 없는 정보</small></label>
       <textarea id="facts" placeholder="예: 인물은 생성형 AI로 제작, 유네스코 로고 사용 권한 확인 완료"></textarea>
       <label for="model">모델명 <small>모델 기용 시</small></label><input type="text" id="model">
-      <div class="three">
-        <div><label for="r1">실무</label><input type="text" id="r1"></div>
-        <div><label for="r2">검수자</label><input type="text" id="r2"></div>
-        <div><label for="r3">팀장</label><input type="text" id="r3"></div>
-      </div>
     </details>
     <button class="go" id="go" type="submit" disabled>검수 시작</button>
     <p class="note" id="goHint">소재 이미지와 게시 시작일을 넣어 주세요.</p>
@@ -190,7 +185,7 @@ let sample = null, downloads = null, limits = null;
 let mainFile = null, proofFile = null, mainURL = "", result = null;
 
 // ----- 입력 기억 (이 브라우저에만) -----
-const KEEP = ["brand","campaign","r1","r2","r3"];
+const KEEP = ["brand","campaign"];
 try { const s = JSON.parse(localStorage.getItem("jimyeon") || "{}"); KEEP.forEach(k => { if (s[k]) $(k).value = s[k]; }); } catch {}
 const remember = () => { try { localStorage.setItem("jimyeon", JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch {} };
 
@@ -348,8 +343,7 @@ $("form").onsubmit = async ev => {
   if (!mainFile || !sample) return;
   remember();
   const f = { brand: $("brand").value.trim(), campaign: $("campaign").value.trim() || "캠페인", mname: $("mname").value.trim() || "소재",
-              start: $("start").value, end: $("end").value, facts: $("facts").value.trim(), model: $("model").value.trim(),
-              r: { 실무: $("r1").value.trim(), 검수자: $("r2").value.trim(), 팀장: $("r3").value.trim() } };
+              start: $("start").value, end: $("end").value, facts: $("facts").value.trim(), model: $("model").value.trim() };
   const near = nearby();
   $("go").disabled = true; $("err").textContent = "";
   steps(["7개 카테고리 브랜드 세이프티 검수", proofFile ? "시안·원고 비교" : "시안·원고 비교 (원고 없음 — 건너뜀)", "리포트 만들기"]);
@@ -453,7 +447,7 @@ async function render(r) {
   if (r.safetyErr || r.compareErr) v += `<div class="flagbox"><b>검수 일부 실패</b> — 리포트에 실패로 표시됩니다. 다시 돌리거나 직접 검수하세요.</div>`;
   if (flags.length) v += `<div class="flagbox"><b>확인 필요 ${flags.length}건</b> — ${flags.map(i => esc(`${i.category}(${i.risk})`)).join(", ")}</div>`;
   if (diffs.length) v += `<div class="flagbox"><b>시안·원고 차이 ${diffs.length}건</b> — ${diffs.map(d => esc(d.location)).join(", ")}</div>`;
-  if (!v) v = `<div class="okbox"><b>AI 검수상 이슈 없음</b> — 체크리스트의 사람 확인 칸은 직접 채워 주세요.</div>`;
+  if (!v) v = `<div class="okbox"><b>AI 검수상 이슈 없음</b> — 체크리스트의 이상유무·비고는 직접 채워 주세요.</div>`;
   $("verdict").innerHTML = v;
   $("deck").innerHTML = slides(r).map(s => `<div class="slot">${s}</div>`).join("");
   layoutDeck();
@@ -495,47 +489,48 @@ $("dlXlsx").onclick = async () => {
   if (!result || !downloads) return;
   const r = result, btn = $("dlXlsx"); btn.disabled = true;
   try {
+    // 체크리스트는 사람이 확인했다는 기록: 이상유무·비고는 비워 두고 사람이 채운다
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("소재 체크리스트");
     ws.columns = [{ width: 22 }, { width: 12 }, { width: 44 }, { width: 3 }];
-    const navy = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2B3A4A" } };
     const fill = c => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
-    ws.mergeCells("A1:C1"); ws.getCell("A1").value = "소재 체크리스트"; ws.getCell("A1").font = { bold: true, size: 13, color: { argb: "FFFFFFFF" } }; ws.getCell("A1").fill = navy;
-    ws.getCell("A2").value = `${r.f.brand} ${r.f.campaign} — ${r.f.mname}`;
+    const navy = fill("FF2B3A4A"), white = { bold: true, color: { argb: "FFFFFFFF" } };
+    ws.mergeCells("A1:C1"); ws.getCell("A1").value = "소재 체크리스트"; ws.getCell("A1").font = { ...white, size: 13 }; ws.getCell("A1").fill = navy;
+    ws.getCell("A2").value = `${r.f.brand} ${r.f.campaign}`;
     ws.getCell("A3").value = today; ws.getCell("A3").font = { bold: true, color: { argb: "FF7A5C00" } };
-    ["체크리스트","이상유무","비고"].forEach((h,i) => { const c = ws.getCell(4, i+1); c.value = h; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = navy; });
+    ws.getCell("A4").value = "소재명"; ws.getCell("A4").font = { bold: true }; ws.getCell("A4").fill = fill("FFF2F2F2");
+    ws.mergeCells("B4:C4"); ws.getCell("B4").value = r.f.mname; ws.getCell("B4").font = { bold: true, size: 12 };
+    ["체크리스트","이상유무","비고"].forEach((h,i) => { const c = ws.getCell(5, i+1); c.value = h; c.font = white; c.fill = navy; });
 
-    const s = r.safety, c = r.compare;
-    const fl = s ? s.items.filter(i => flagged(i.risk)) : [];
-    const cr = s ? s.items.find(i => i.category === "저작권·초상권") : null;
-    const safety = !s ? ["확인필요", "AI 검수 실패"] : fl.length ? ["확인필요", "리스크: " + fl.map(i => `${i.category}(${i.risk})`).join(", ")] : ["이상없음", "전 카테고리 '낮음' 이하"];
-    const compare = !proofFile && !c ? ["미확인", "원고 교정본 미첨부"] : !c ? ["확인필요", "비교 실패"] :
-      [c.verdict === "일치" ? "이상없음" : c.verdict === "차이있음" ? "이상있음" : "확인필요", c.differences.length ? `차이 ${c.differences.length}건 (리포트 참조)` : "비교대조 이상없음"];
-    const typo = !c ? ["미확인", "원고 비교 없음 — 직접 확인"] : c.differences.length ? ["이상있음", c.differences.map(d => `${d.location}: ${d.draft}→${d.proof}`).join("; ").slice(0, 250)] : ["이상없음", "AI 대조 결과 오탈자 없음"];
-    const rows = [
-      ["그룹 폴리시","미확인",""],
-      ...(r.f.model ? [[`모델 (${r.f.model})`,"미확인",""]] : []),
-      ["모델 (초상권)","미확인", cr && flagged(cr.risk) ? "AI 의견: " + cr.comment.slice(0, 200) : ""],
-      ["모델 (저작권)","미확인", r.f.facts.split("\n")[0].slice(0, 120)],
-      ["고유명사","미확인","AI 리포트 '오인·오해 소지' 의견 참고"],
-      ["오탈자", ...typo], ["AI 세이프티 리포트", ...safety], ["최종시안, 원고", ...compare]
-    ];
-    let row = 5;
-    const dv = { type: "list", allowBlank: true, formulae: ['"이상없음,확인필요,이상있음,미확인"'] };
-    for (const [a, b, note] of rows) {
-      ws.getCell(row,1).value = a; ws.getCell(row,1).fill = fill("FFF2F2F2");
-      const st = ws.getCell(row,2); st.value = b; st.dataValidation = dv; if (b !== "이상없음") st.fill = fill("FFFFF4C2");
-      ws.getCell(row,3).value = note || "-";
+    const items = ["그룹 폴리시", ...(r.f.model ? [`모델 (${r.f.model})`] : []), "모델 (초상권)", "모델 (저작권)", "고유명사", "오탈자", "AI 세이프티 리포트", "최종시안, 원고"];
+    const pick = (list, title) => ({ type: "list", allowBlank: true, formulae: [`"${list}"`], showInputMessage: true, promptTitle: title, prompt: "목록에서 고르세요" });
+    let row = 6;
+    for (const it of items) {
+      ws.getCell(row,1).value = it; ws.getCell(row,1).fill = fill("FFF2F2F2");
       row++;
     }
+    ws.dataValidations.add(`B6:B${row - 1}`, pick("무,유", "이상유무"));
+    const signFrom = row;
     for (const role of ["실무","검수자","팀장"]) {
       ws.getCell(row,1).value = `${role} 확인`;
-      const st = ws.getCell(row,2); st.value = "미확인"; st.font = { color: { argb: "FFC0392B" } };
-      st.dataValidation = { type: "list", allowBlank: true, formulae: ['"확인완료,미확인"'] };
-      ws.getCell(row,3).value = r.f.r[role] ? `${r.f.r[role]} 확인` : "";
       [1,2,3].forEach(k => ws.getCell(row,k).fill = fill("FFF7F0DE"));
       row++;
     }
-    for (let i = 5; i < row; i++) { ws.getRow(i).height = 30; [1,2,3].forEach(k => ws.getCell(i,k).alignment = { wrapText: true, vertical: "middle" }); }
+    ws.dataValidations.add(`B${signFrom}:B${row - 1}`, pick("완료", "확인"));
+    const thin = { style: "thin", color: { argb: "FFDDDDDD" } };
+    for (let i = 4; i < row; i++) {
+      ws.getRow(i).height = 28;
+      [1,2,3].forEach(k => { const c = ws.getCell(i,k); c.alignment = { wrapText: true, vertical: "middle", horizontal: k === 2 ? "center" : "left" }; c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
+    }
+    // 고르면 색이 바뀌게: 유 = 빨강, 무·완료 = 초록
+    const tint = (bg, fg) => ({ fill: { type: "pattern", pattern: "solid", bgColor: { argb: bg } }, font: { bold: true, color: { argb: fg } } });
+    ws.addConditionalFormatting({ ref: `B6:B${row - 1}`, rules: [
+      { type: "cellIs", operator: "equal", formulae: ['"유"'], style: tint("FFFDE2E1", "FFC0392B"), priority: 1 },
+      { type: "cellIs", operator: "equal", formulae: ['"무"'], style: tint("FFE3F2E6", "FF1E7B34"), priority: 2 },
+      { type: "cellIs", operator: "equal", formulae: ['"완료"'], style: tint("FFE3F2E6", "FF1E7B34"), priority: 3 }
+    ]});
+    ws.getCell(row + 1, 1).value = "※ 이상유무와 비고는 확인한 사람이 직접 채웁니다. 소재 검수 결과는 함께 보내는 브랜드 세이프티 리포트(PDF)를 참고하세요.";
+    ws.getCell(row + 1, 1).font = { size: 9, color: { argb: "FF777777" } };
+
     const id = wb.addImage({ base64: r.img.url, extension: "jpeg" });
     const w = 300, h = Math.round(300 * r.img.h / r.img.w);
     ws.addImage(id, { tl: { col: 4, row: 0 }, ext: { width: w, height: h } });
