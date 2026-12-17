@@ -1,7 +1,5 @@
 {
   "framework": null,
-  "buildCommand": "",
-  "outputDirectory": ".",
   "functions": {
     "api/review.js": {
       "maxDuration": 300
