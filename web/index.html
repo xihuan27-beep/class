@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지면 검수</title>
+<meta name="claude:search" content="지면 광고 소재 이미지를 올리면 Claude가 7개 카테고리 브랜드 세이프티 검수와 시안·원고 비교를 하고, PDF 리포트와 엑셀 체크리스트를 만들어 주는 도구입니다. 소재 JPG를 끌어다 놓고 게시 기간을 입력한 뒤 검수 시작을 누릅니다. 광고 검수, 브랜드 세이프티 리포트, 소재 체크리스트 생성기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1714);--ink:light-dark(#14201c,#e8efe9);--mute:light-dark(#5b6b65,#9db0a8);--line:light-dark(#dfe6e2,#2a3833);--field:light-dark(#f5f8f6,#17221e);--hero:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:light-dark(#1e7b4a,#7fd6a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip}
+header{background:var(--hero);color:#fff;padding:22px 20px 26px}
+header .in,main{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,5vw,44px)/1.05 'Inter Tight','Noto Sans KR',sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:var(--lime);font-size:15px}
+main{padding:20px 16px 60px}
+.work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;margin-top:-34px}
+@media(max-width:820px){.work{grid-template-columns:minmax(0,1fr)}}
+.drop{background:var(--field);border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative;overflow:hidden;color:var(--mute)}
+.drop.main{min-height:440px;border-color:#2f7d6d;background:light-dark(#eef6f2,#13201b)}
+.drop.small{min-height:120px;margin-top:14px}
+.drop.over{border-color:var(--coral)}
+.drop img{max-width:100%;max-height:520px;object-fit:contain;display:block}
+.drop.small img{max-height:160px}
+.drop b{color:var(--ink);font-size:17px}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop .x{position:absolute;top:8px;right:8px;z-index:2;background:#0009;color:#fff;border:0;border-radius:22px;width:44px;height:44px;padding:0;font-size:20px;cursor:pointer}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;align-self:start}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 5px}
+label small{color:var(--mute);font-weight:400}
+input[type=text],input[type=date],textarea{width:100%;font:inherit;font-size:16px;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #7cc4a8;outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px;display:flex;align-items:center}
+button{font:inherit;min-height:44px;border-radius:10px;border:0;padding:0 18px;cursor:pointer;font-weight:700}
+.go{background:var(--hero);color:#fff;width:100%;margin-top:18px;font-size:17px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.sec{background:var(--lime);color:#123}
+.ghost{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:500}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.steps{list-style:none;padding:0;margin:14px 0 0}
+.steps li{padding:6px 0;font-size:15px;display:flex;gap:8px}
+.steps li::before{content:'○';color:var(--mute)}
+.steps li.run::before{content:'◐';color:var(--coral)}
+.steps li.done::before{content:'●';color:var(--ok)}
+.steps li.fail::before{content:'✕';color:var(--coral)}
+.err{color:var(--coral);font-size:14px}
+#out{margin-top:34px;display:none}
+#out h2{font:700 26px/1.2 'Inter Tight','Noto Sans KR',sans-serif;margin:0 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px;align-items:center}
+.flagbox{background:light-dark(#fff1ee,#2a1512);border-left:5px solid var(--coral);padding:10px 14px;border-radius:6px;margin:10px 0}
+.okbox{background:light-dark(#edf7f0,#12241a);border-left:5px solid var(--ok);padding:10px 14px;border-radius:6px;margin:10px 0}
+.deckwrap{display:grid;gap:16px}
+.slot{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
+.slot>.slide{transform-origin:0 0}
+/* 리포트 슬라이드: 1600x900 고정, 인쇄용이라 항상 밝은 색 */
+.slide{width:1600px;height:900px;background:#fff;color:#1d1d1f;font-family:'Noto Sans KR',sans-serif;padding:56px 70px 44px;position:relative;overflow:hidden}
+.slide h3{font-size:34px;margin:0 0 4px;font-weight:700}
+.slide .sub{font-size:21px;color:#0067ac;font-weight:700;margin-bottom:24px}
+.slide .foot{position:absolute;left:70px;right:70px;bottom:20px;font-size:13px;color:#8a8a8e;display:flex;justify-content:space-between}
+.slide.cover{background:#00463c;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.slide.cover .brand{color:#e6f5c8;font-size:26px;font-weight:700}
+.slide.cover h3{font:700 66px/1.12 'Inter Tight','Noto Sans KR',sans-serif;margin:14px 0 26px}
+.slide.cover .meta{font-size:22px;line-height:1.8;color:#e6f5c8}
+.slide.cover .foot{color:#9fc7bb}
+.srow{display:flex;gap:36px;height:650px}
+.tb{flex:1;height:650px;overflow:hidden;font-size:16.5px}
+.sthumb{flex:0 0 400px;display:flex;justify-content:center;align-items:flex-start}
+.sthumb img{max-width:400px;max-height:650px;object-fit:contain;border:1px solid #ddd}
+.slide table{border-collapse:collapse;width:100%;font-size:1em}
+.slide th{background:#2b3a4a;color:#fff;padding:11px;font-weight:500;white-space:nowrap}
+.slide td{border-bottom:1px solid #e3e3e6;padding:10px 12px;vertical-align:middle;line-height:1.5}
+.slide td.c{width:160px;font-weight:700;text-align:center}
+.slide td.r{width:110px;text-align:center;font-weight:700;white-space:nowrap}
+.slide tr.f td{background:#fff4c2}.slide tr.f td.r{color:#c0392b}
+.slide .overall{font-size:1em;margin-top:14px}
+.cols{column-count:3;column-gap:40px;font-size:15px;line-height:1.55;height:660px;column-fill:auto;overflow:hidden}
+.cols h4{font-size:1.2em;margin:0 0 6px;break-after:avoid}
+.cols h5{font-size:1.07em;margin:10px 0 3px;break-after:avoid}
+.cols ul{margin:0 0 6px;padding-left:20px}
+.st{font-size:12px;padding:1px 7px;border-radius:9px;margin-left:6px;font-weight:500}
+.st-동일{background:#e3f2e6;color:#1e7b34}.st-차이{background:#fde2e1;color:#c0392b}.st-확인필요{background:#fff4c2;color:#9a6b00}
+.cols .diff{background:#fde2e1}
+#stage{position:fixed;left:-20000px;top:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>지면 검수</h1>
+<p>최종 소재를 넣으면 브랜드 세이프티 리포트(PDF)와 체크리스트(엑셀)가 나옵니다.</p>
+</div></header>
+<main>
+<div class="work">
+  <div>
+    <div class="drop main" id="dropMain">
+      <input type="file" id="fileMain" accept="image/jpeg,image/png,image/webp" aria-label="최종 소재 이미지">
+      <div id="phMain"><b>최종 소재 JPG를 여기에 놓으세요</b><br>또는 눌러서 고르기</div>
+    </div>
+    <div class="drop small" id="dropProof">
+      <input type="file" id="fileProof" accept="image/jpeg,image/png,image/webp" aria-label="원고 교정본 촬영본">
+      <div id="phProof"><b>원고 교정본 촬영본</b> (선택)<br>넣으면 시안·원고 비교까지 합니다</div>
+    </div>
+  </div>
+  <form class="panel" id="form">
+    <div class="two">
+      <div><label for="brand">브랜드</label><input type="text" id="brand" value="우리은행" readonly aria-readonly="true" style="opacity:.75"></div>
+      <div><label for="campaign">캠페인명</label><input type="text" id="campaign" placeholder="예: 12월 유네스코 편"></div>
+    </div>
+    <label for="mname">소재명</label><input type="text" id="mname" placeholder="파일 이름으로 자동 입력">
+    <div class="two">
+      <div><label for="start">게시 시작일</label><input type="date" id="start" required></div>
+      <div><label for="end">게시 종료일 <small>선택</small></label><input type="date" id="end"></div>
+    </div>
+    <p class="note" id="dateHint">게시 기간 앞뒤 7일의 추모·민감일을 자동으로 대조합니다.</p>
+    <details>
+      <summary>더 입력하기 — 사실관계, 모델</summary>
+      <label for="facts">사실관계 메모 <small>이미지로는 알 수 없는 정보</small></label>
+      <textarea id="facts" placeholder="예: 인물은 생성형 AI로 제작, 유네스코 로고 사용 권한 확인 완료"></textarea>
+      <label for="model">모델명 <small>모델 기용 시</small></label><input type="text" id="model">
+    </details>
+    <label for="pw">팀 비밀번호</label><input type="password" id="pw" autocomplete="current-password">
+    <button class="go" id="go" type="submit" disabled>검수 시작</button>
+    <p class="note" id="goHint">소재 이미지와 게시 시작일을 넣어 주세요.</p>
+    <ul class="steps" id="steps" hidden></ul>
+    <p class="err" id="err"></p>
+    <p class="note">이미지는 어디에도 저장되지 않고 검수에만 쓰입니다(Claude API, 학습 미사용·최대 30일 보관). AI 결과는 참고 의견이므로 담당자 확인 후 송부하세요.</p>
+  </form>
+</div>
+
+<section id="out">
+  <h2 id="outTitle">검수 결과</h2>
+  <div id="verdict"></div>
+  <div class="bar">
+    <button class="sec" id="dlPdf" type="button">PDF 리포트 저장</button>
+    <button class="sec" id="dlXlsx" type="button">체크리스트 엑셀 저장</button>
+    <button class="ghost" id="again" type="button">다른 소재 검수</button>
+    <span class="note" id="dlMsg"></span>
+  </div>
+  <div class="deckwrap" id="deck"></div>
+</section>
+<div id="stage" aria-hidden="true"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+{
+const CATS = [
+  ["혐오·차별·편향","성별·연령·직업·지역·인종·종교·장애·외모에 대한 차별·비하·고정관념 등 이슈 요소를 포함하고 있나요?"],
+  ["사회·정치 민감성","정치적 해석 가능성(선거 시기 특정 정당 연상 색상·문구·구도 포함), 사회 갈등 이슈를 연상시키는 요소를 포함하고 있나요?"],
+  ["젠더 감수성","성역할 고정관념, 성적 대상화, 젠더 갈등 유발 표현이 있나요?"],
+  ["오인·오해 소지","의도와 다르게 읽힐 수 있는 중의적 표현, 밈·신조어의 부정적 맥락 요소가 있나요?"],
+  ["추모·민감일 충돌","게시 예정일이 사회적 추모·참사일과 겹치나요?"],
+  ["저작권·초상권","타인의 저작물·인물·로고·상표 무단 사용 가능성이 있나요?"],
+  ["브랜드 적합성","해당 브랜드의 톤·가치와 상충하나요?"]
+];
+const LEVELS = ["매우 낮음","낮음","중간","높음","매우 높음"];
+const flagged = l => LEVELS.indexOf(l) >= 2 || LEVELS.indexOf(l) < 0;
+// 추모·민감일 캘린더 — 새 사건이 생기면 이 목록에 추가해야 반영됩니다.
+const CAL = [
+  ["02-18","대구 지하철 참사 추모일 (2003)"],["03-26","천안함 피격 사건 (2010)"],["04-03","제주 4·3 희생자 추념일"],
+  ["04-16","세월호 참사 추모일 (2014)"],["04-19","4·19 혁명 기념일"],["05-18","5·18 민주화운동 기념일"],["06-06","현충일"],
+  ["06-24","화성 리튬전지 공장 화재 참사 (2024)"],["06-25","6·25 전쟁일"],["06-29","삼풍백화점 붕괴 참사 (1995)"],
+  ["07-15","오송 지하차도 참사 (2023)"],["08-15","광복절 — 한일 관계 연상 요소 주의"],["10-29","이태원 참사 추모일 (2022)"],
+  ["11-23","연평도 포격 사건 (2010)"],["12-29","제주항공 여객기 참사 추모일 (2024)"],
+  ["2026-06-03","제9회 전국동시지방선거 — 정당 연상 색상·기호 주의"]
+];
+const TONE = "신뢰·안정·책임감, 고객 중심, 사회적 가치. 과장·불안 조장·경쟁사 비방과 상충.";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const today = ymd(new Date());
+
+const MAX_IMAGES = 8, IMG_BUDGET = 300000;
+let mainFile = null, proofFile = null, mainURL = "", result = null;
+
+// ----- 입력 기억 (이 브라우저에만) -----
+const BRAND = "우리은행";  // 브랜드는 항상 고정
+$("brand").value = BRAND;
+const KEEP = ["campaign"];
+try { const s = JSON.parse(localStorage.getItem("jimyeon") || "{}"); KEEP.forEach(k => { if (s[k]) $(k).value = s[k]; }); $("pw").value = localStorage.getItem("jimyeon_pw") || ""; } catch {}
+const remember = () => { try { localStorage.setItem("jimyeon", JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch {} };
+
+// ----- 파일 넣기 -----
+function setupDrop(dropId, inputId, phId, onFile) {
+  const drop = $(dropId), input = $(inputId), ph = $(phId), html0 = ph.innerHTML;
+  const show = f => {
+    if (!f) { ph.innerHTML = html0; onFile(null); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { $("err").textContent = "JPG, PNG, WebP 이미지만 넣을 수 있습니다."; return; }
+    $("err").textContent = "";
+    const url = URL.createObjectURL(f);
+    ph.innerHTML = "";
+    const img = new Image(); img.src = url; img.alt = f.name;
+    const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label","빼기");
+    x.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); input.value = ""; show(null); };
+    ph.append(img, x);
+    onFile(f, url);
+  };
+  input.onchange = () => show(input.files[0]);
+  drop.ondragover = ev => { ev.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = ev => { ev.preventDefault(); drop.classList.remove("over"); show(ev.dataTransfer.files[0]); };
+}
+setupDrop("dropMain","fileMain","phMain",(f,url) => {
+  mainFile = f; mainURL = url || "";
+  if (f && !$("mname").value) $("mname").value = f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ");
+  ready();
+});
+setupDrop("dropProof","fileProof","phProof",f => { proofFile = f; });
+
+function ready() {
+  const ok = mainFile && $("start").value && $("pw").value;
+  $("go").disabled = !ok;
+  $("goHint").textContent = ok ? "" : !$("pw").value && mainFile && $("start").value ? "팀 비밀번호를 넣어 주세요." : "소재 이미지와 게시 시작일을 넣어 주세요.";
+}
+$("pw").oninput = () => ready();
+$("start").oninput = $("end").oninput = () => { ready(); const n = nearby(); $("dateHint").textContent = n.length ? "기간 근처 민감일: " + n.map(x => `${x.date.slice(5)} ${x.name}`).join(", ") : "게시 기간 앞뒤 7일에 등록된 민감일이 없습니다."; };
+
+// ----- 민감일 -----
+function nearby() {
+  const s = $("start").value, e = $("end").value || s;
+  if (!s) return [];
+  const first = parseD(s < e ? s : e), last = parseD(s < e ? e : s);
+  const lo = new Date(first); lo.setDate(lo.getDate()-7);
+  const hi = new Date(last); hi.setDate(hi.getDate()+7);
+  const out = [];
+  for (const [d, name] of CAL) {
+    const cands = d.length === 5 ? [lo.getFullYear(), hi.getFullYear()].filter((v,i,a)=>a.indexOf(v)===i).map(y => parseD(`${y}-${d}`)) : [parseD(d)];
+    for (const c of cands) {
+      if (c < lo || c > hi) continue;
+      const when = c >= first && c <= last ? "게시 기간 중" : c < first ? `게시 시작 ${Math.round((first-c)/864e5)}일 전` : `게시 종료 ${Math.round((c-last)/864e5)}일 후`;
+      out.push({ date: ymd(c), name, when });
+    }
+  }
+  return out.sort((a,b) => a.date < b.date ? -1 : 1);
+}
+
+// ----- 이미지 준비: 전체 + 세로 3분할 확대본 -----
+async function tiles(file, n) {
+  const bmp = await createImageBitmap(file);
+  const out = [];
+  const cut = async (sy, sh) => {
+    const scale = Math.min(1, 1568 / Math.max(bmp.width, sh));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width*scale); c.height = Math.round(sh*scale);
+    c.getContext("2d").drawImage(bmp, 0, sy, bmp.width, sh, 0, 0, c.width, c.height);
+    // 한 요청(최대 8장)이 서버 한도 4.5MB 안에 들어가도록 장당 용량을 맞춘다: 화질을 낮추고, 그래도 크면 크기를 줄인다.
+    let blob, cv = c;
+    for (let k = 0; k < 4; k++) {
+      for (const q of [.9, .8, .7, .6]) { blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q)); if (blob.size <= IMG_BUDGET) return blob; }
+      const d = document.createElement("canvas"); d.width = Math.round(cv.width*.8); d.height = Math.round(cv.height*.8);
+      d.getContext("2d").drawImage(cv, 0, 0, d.width, d.height); cv = d;
+    }
+    return blob;
+  };
+  out.push(await cut(0, bmp.height));
+  const step = Math.floor(bmp.height / n);
+  for (let i = 0; i < n && n > 1; i++) {
+    const top = Math.max(0, i*step - Math.floor(step/10)), bottom = Math.min(bmp.height, (i+1)*step + Math.floor(step/10));
+    out.push(await cut(top, bottom - top));
+  }
+  return out;
+}
+async function toDataURL(file, max = 1400) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width*s); c.height = Math.round(bmp.height*s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return { url: c.toDataURL("image/jpeg", .9), w: c.width, h: c.height };
+}
+
+// ----- 프롬프트 -----
+function safetyPrompt(f, near) {
+  return `너는 금융 광고 지면 소재의 브랜드 세이프티 검수자다. 보이는 것만 근거로 판단하고, 이미지로 확인할 수 없는 사실은 '확인 필요'로 적는다. 추측으로 리스크를 낮추지도 부풀리지도 마라. 한국어로 답한다.
+
+${f.brand} ${f.campaign} / '${f.mname}' 브랜드 세이프티 리포트를 작성한다. 첨부 이미지는 최종 지면 소재다.
+
+[검수 가이드라인]
+${CATS.map(([c,q]) => `- ${c}: ${q}`).join("\n")}
+
+[게시 기간] ${f.start}${f.end && f.end !== f.start ? " ~ " + f.end : ""}
+[게시 기간 전후 등록된 추모·민감일 — 팀 캘린더 기준. 이 목록 밖이라도 아는 것이 있으면 지적]
+${near.length ? near.map(x => `- ${x.date} ${x.name} (${x.when})`).join("\n") : "- (등록된 민감일 없음)"}
+
+[브랜드 톤·가치] ${TONE}
+[제작팀이 확인해 준 사실관계] ${f.facts || "(없음)"}
+
+규칙: 7개 카테고리를 위 순서대로 빠짐없이 한 번씩 평가. risk는 "매우 낮음","낮음","중간","높음","매우 높음" 중 하나. comment에는 소재 속 구체 요소(문구·인물·로고·색상)를 근거로 2~3문장, 권장 조치가 있으면 함께. 고유명사·수치·날짜 표기가 사실과 다를 수 있으면 '오인·오해 소지'에서 지적.
+
+JSON 하나로만 답하라:
+{"summary":"소재에 보이는 주요 카피·이미지·로고 요약 2~3문장","items":[{"category":"혐오·차별·편향","risk":"매우 낮음","comment":"..."}],"overall":"종합 의견 1~2문장"}`;
+}
+function comparePrompt(f, nMain) {
+  return `너는 광고 지면 교정 검수자다. 한국어로 답한다.
+'${f.mname}'의 최종 시안과 원고 교정본 촬영본을 비교해서 오탈자나 차이가 없는지 검수해라.
+첨부 이미지 순서: 1~${nMain}번은 최종 시안(1번 전체, 이후는 위에서부터 부분 확대), ${nMain+1}번부터는 원고 교정본 촬영본(첫 장 전체, 이후 부분 확대). 확대본으로 작은 글씨까지 대조해라.
+
+구성:
+1. 텍스트 및 카피 검수 — 영역별(상단 서브 카피, 메인 타이틀, 본문, 슬로건, 하단 안내·고지 문구 등) 문구를 「」로 인용하고 동일 여부. 줄바꿈·쉼표·문장부호·띄어쓰기까지 비교.
+2. 비주얼 및 이미지 검수 — 메인 이미지, 배경.
+3. 로고 및 엠블럼 검수 — 로고 종류·순서·누락.
+4. 레이아웃 및 출력 특성 검수 — 배치 순서, 위치·비율. 촬영본이라 생기는 왜곡·색감 차이는 디자인 차이와 구분해 '인쇄/촬영 특성'으로.
+읽을 수 없는 글자는 추측하지 말고 status를 "확인필요"로.
+
+JSON 하나로만 답하라:
+{"sections":[{"title":"1. 텍스트 및 카피 검수","groups":[{"heading":"상단 서브 카피","lines":["「...」 동일"],"status":"동일|차이|확인필요"}]}],
+"differences":[{"location":"","draft":"시안 표기","proof":"원고 표기","note":""}],
+"summary":[{"label":"텍스트/카피","result":"이상 없음"}],
+"verdict":"일치|차이있음|확인필요","verdict_text":"예: 시안 ↔ 원고 출력물 콘텐츠 기준 100% 일치"}
+differences는 없으면 빈 배열.`;
+}
+
+function normSafety(j) {
+  const items = Array.isArray(j?.items) ? j.items : [];
+  return {
+    summary: String(j?.summary || ""), overall: String(j?.overall || ""),
+    items: CATS.map(([c]) => {
+      const it = items.find(x => x && String(x.category).replace(/\s/g,"") === c.replace(/\s/g,""));
+      return it ? { category: c, risk: LEVELS.includes(it.risk) ? it.risk : "확인필요", comment: String(it.comment || "") }
+                : { category: c, risk: "확인필요", comment: "AI 응답에 이 카테고리가 빠졌습니다. 직접 확인하세요." };
+    })
+  };
+}
+function normCompare(j) {
+  const arr = v => Array.isArray(v) ? v : [];
+  return {
+    sections: arr(j?.sections).map(s => ({ title: String(s?.title||""), groups: arr(s?.groups).map(g => ({ heading: String(g?.heading||""), lines: arr(g?.lines).map(String), status: ["동일","차이","확인필요"].includes(g?.status) ? g.status : "확인필요" })) })),
+    differences: arr(j?.differences).map(d => ({ location: String(d?.location||""), draft: String(d?.draft||""), proof: String(d?.proof||""), note: String(d?.note||"") })),
+    summary: arr(j?.summary).map(s => ({ label: String(s?.label||""), result: String(s?.result||"") })),
+    verdict: ["일치","차이있음","확인필요"].includes(j?.verdict) ? j.verdict : "확인필요",
+    verdict_text: String(j?.verdict_text || "")
+  };
+}
+
+// ----- 진행 표시 -----
+function steps(list) { const ul = $("steps"); ul.hidden = false; ul.innerHTML = list.map((s,i) => `<li id="st${i}">${esc(s)}</li>`).join(""); }
+const mark = (i, cls, txt) => { const li = $("st"+i); if (!li) return; li.className = cls; if (txt) li.textContent = txt; };
+const ERRS = { bad_password: "팀 비밀번호가 맞지 않습니다.", server_config: "서버 설정(API 키·비밀번호)이 비어 있거나 잘못됐습니다. 관리자에게 알려 주세요.", rate_limited: "사용 한도에 걸렸습니다. 잠시 후 다시 시도하세요.", refused: "Claude가 이 요청을 거절했습니다.", image_rejected: "이미지를 처리할 수 없습니다. 다른 파일로 시도하세요.", too_large: "이미지가 너무 큽니다. 더 작은 파일로 시도하세요.", invalid_json: "응답 형식이 깨졌습니다. 다시 시도하세요.", truncated: "응답이 너무 길어 잘렸습니다. 다시 시도하세요.", bad_request: "요청 형식이 잘못됐습니다. 새로고침 후 다시 시도하세요.", network: "서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요." };
+const b64 = blob => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+async function api(kind, prompt, images) {
+  const body = JSON.stringify({ kind, prompt, images: await Promise.all(images.map(b64)) });
+  let r;
+  try { r = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json", "X-Team-Password": $("pw").value }, body }); }
+  catch { throw { code: "network" }; }
+  if (r.status === 413) throw { code: "too_large" };
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw { code: j.error || "upstream_error" };
+  try { localStorage.setItem("jimyeon_pw", $("pw").value); } catch {}
+  return j.data;
+}
+const errText = e => ERRS[e?.code] || "일시적인 오류입니다. 다시 시도하세요.";
+
+// ----- 실행 -----
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  if (!mainFile || !$("pw").value) return;
+  remember();
+  const f = { brand: BRAND, campaign: $("campaign").value.trim() || "캠페인", mname: $("mname").value.trim() || "소재",
+              start: $("start").value, end: $("end").value, facts: $("facts").value.trim(), model: $("model").value.trim() };
+  const near = nearby();
+  $("go").disabled = true; $("err").textContent = "";
+  steps(["7개 카테고리 브랜드 세이프티 검수", proofFile ? "시안·원고 비교" : "시안·원고 비교 (원고 없음 — 건너뜀)", "리포트 만들기"]);
+  const res = { f, near, safety: null, compare: null, safetyErr: "", compareErr: "" };
+  const maxImg = MAX_IMAGES;
+  try {
+    mark(0, "run");
+    const [full] = await tiles(mainFile, 1);
+    res.safety = normSafety(await api("safety", safetyPrompt(f, near), [full]));
+    mark(0, "done");
+  } catch (e) {
+    if (e?.code === "bad_password" || e?.code === "server_config") {
+      $("steps").hidden = true; $("err").textContent = errText(e);
+      if (e.code === "bad_password") { try { localStorage.removeItem("jimyeon_pw"); } catch {} $("pw").focus(); }
+      ready(); return;
+    }
+    res.safetyErr = errText(e); mark(0, "fail", "세이프티 검수 실패 — " + res.safetyErr);
+  }
+  if (proofFile) {
+    try {
+      mark(1, "run");
+      const per = maxImg >= 8 ? 3 : maxImg >= 4 ? 1 : 0;
+      const a = await tiles(mainFile, per || 1), b = await tiles(proofFile, per || 1);
+      const A = per ? a : a.slice(0,1), B = per ? b : b.slice(0,1);
+      res.compare = normCompare(await api("compare", comparePrompt(f, A.length), [...A, ...B]));
+      mark(1, "done");
+    } catch (e) { res.compareErr = errText(e); mark(1, "fail", "시안·원고 비교 실패 — " + res.compareErr); }
+  } else mark(1, "done");
+  mark(2, "run");
+  res.img = await toDataURL(mainFile);
+  result = res;
+  await document.fonts.ready;
+  await render(res);
+  mark(2, "done");
+  ready();
+  $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+// ----- 리포트 슬라이드 -----
+function slides(r) {
+  const { f } = r;
+  const foot = n => `<div class="foot"><span>${esc(f.brand)} · ${esc(f.campaign)} · AI 검수 결과는 담당자 확인을 거친 참고 자료입니다</span><span>${n}</span></div>`;
+  const period = f.start + (f.end && f.end !== f.start ? " ~ " + f.end : "");
+  const out = [];
+  out.push(`<div class="slide cover"><div class="brand">${esc(f.brand)}</div><h3>${esc(f.campaign)}<br>브랜드 세이프티 리포트</h3>
+<div class="meta">${esc(f.mname)}<br>게시 기간 ${esc(period)}<br>작성일 ${esc(today)} · 검수 엔진 클로드</div>${foot(1)}</div>`);
+  const head = `<h3>클로드 세이프티 검수 이슈 요소 필터링</h3><div class="sub">① ${esc(f.mname)}</div>`;
+  if (r.safety) {
+    const rows = r.safety.items.map(it => `<tr class="${flagged(it.risk) ? "f" : ""}"><td class="c">${esc(it.category)}</td><td class="r">${esc(it.risk)}</td><td>${esc(it.comment)}</td></tr>`).join("");
+    out.push(`<div class="slide">${head}<div class="srow"><div class="sthumb"><img src="${r.img.url}" alt=""></div>
+<div class="tb"><table><tr><th>카테고리</th><th>리스크 수준</th><th>검토 / 의견</th></tr>${rows}</table>
+<p class="overall"><b>종합</b> ${esc(r.safety.overall)}</p></div></div>${foot(2)}</div>`);
+  } else out.push(`<div class="slide">${head}<p style="color:#c0392b;font-size:22px">검수 실패: ${esc(r.safetyErr)}</p>${foot(2)}</div>`);
+  if (proofFile || r.compare || r.compareErr) {
+    const h = `<h3>${esc(f.mname)} 시안과 원고 비교 AI 리포트</h3><div class="sub">클로드 검수</div>`;
+    if (r.compare) {
+      const c = r.compare;
+      let b = c.sections.map(s => `<h4>${esc(s.title)}</h4>` + s.groups.map(g => `<h5>○ ${esc(g.heading)}<span class="st st-${esc(g.status)}">${esc(g.status)}</span></h5><ul>${g.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`).join("")).join("");
+      if (c.differences.length) b += `<h4>발견된 차이</h4><ul>${c.differences.map(d => `<li class="diff">[${esc(d.location)}] 시안 「${esc(d.draft)}」 ↔ 원고 「${esc(d.proof)}」 ${esc(d.note)}</li>`).join("")}</ul>`;
+      b += `<h4>최종 검수 결과</h4><p><b>${esc(c.verdict_text || c.verdict)}</b></p><ul>${c.summary.map(s => `<li>${esc(s.label)}: <b>${esc(s.result)}</b></li>`).join("")}</ul>`;
+      out.push(`<div class="slide">${h}<div class="cols">${b}</div>${foot(3)}</div>`);
+    } else out.push(`<div class="slide">${h}<p style="color:#c0392b;font-size:22px">비교 실패: ${esc(r.compareErr)}</p>${foot(3)}</div>`);
+  }
+  return out;
+}
+
+const fit = () => document.querySelectorAll(".slot").forEach(s => { const sl = s.firstElementChild; const k = s.clientWidth / 1600; sl.style.transform = `scale(${k})`; s.style.height = 900*k + "px"; });
+const slotRO = new ResizeObserver(fit);
+
+// 넘치는 슬라이드: 글자를 줄이고, 그래도 넘치면 다음 장으로 이어 붙인다
+const overY = el => el.scrollHeight > el.clientHeight + 1;
+const overX = el => el.scrollWidth > el.clientWidth + 1;
+function shrink(el, over, from, min) {
+  let fs = from;
+  el.style.fontSize = fs + "px";
+  while (over(el) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  return !over(el);
+}
+function layoutDeck() {
+  const deck = $("deck");
+  deck.querySelectorAll(".tb").forEach(tb => shrink(tb, overY, 16.5, 11));
+  let guard = 0;
+  for (let i = 0; i < deck.children.length && guard < 20; i++) {
+    const slide = deck.children[i].firstElementChild, cols = slide.querySelector(".cols");
+    if (!cols || shrink(cols, overX, 15, 12)) continue;
+    guard++;
+    const next = slide.cloneNode(true), ncols = next.querySelector(".cols");
+    ncols.innerHTML = "";
+    const h = next.querySelector("h3"); if (!/\(계속\)$/.test(h.textContent)) h.textContent += " (계속)";
+    const slot = document.createElement("div"); slot.className = "slot"; slot.append(next);
+    deck.children[i].after(slot);
+    while (overX(cols) && cols.children.length > 1) ncols.prepend(cols.lastElementChild);
+    // 제목만 남은 채로 끝나지 않게
+    while (cols.children.length > 1 && /^H[45]$/.test(cols.lastElementChild.tagName)) ncols.prepend(cols.lastElementChild);
+  }
+  const all = [...deck.querySelectorAll(".slide")];
+  all.forEach((sl, k) => { const n = sl.querySelector(".foot span:last-child"); if (n) n.textContent = k + 1; });
+  deck.querySelectorAll(".slot").forEach(s => slotRO.observe(s));
+  fit();
+}
+
+async function render(r) {
+  $("out").style.display = "block";
+  $("outTitle").textContent = `${r.f.mname} 검수 결과`;
+  const flags = r.safety ? r.safety.items.filter(i => flagged(i.risk)) : [];
+  const diffs = r.compare ? r.compare.differences : [];
+  let v = "";
+  if (r.safetyErr || r.compareErr) v += `<div class="flagbox"><b>검수 일부 실패</b> — 리포트에 실패로 표시됩니다. 다시 돌리거나 직접 검수하세요.</div>`;
+  if (flags.length) v += `<div class="flagbox"><b>확인 필요 ${flags.length}건</b> — ${flags.map(i => esc(`${i.category}(${i.risk})`)).join(", ")}</div>`;
+  if (diffs.length) v += `<div class="flagbox"><b>시안·원고 차이 ${diffs.length}건</b> — ${diffs.map(d => esc(d.location)).join(", ")}</div>`;
+  if (!v) v = `<div class="okbox"><b>AI 검수상 이슈 없음</b> — 체크리스트의 이상유무·비고는 직접 채워 주세요.</div>`;
+  $("verdict").innerHTML = v;
+  $("deck").innerHTML = slides(r).map(s => `<div class="slot">${s}</div>`).join("");
+  layoutDeck();
+  $("dlMsg").textContent = "";
+  $("dlPdf").hidden = $("dlXlsx").hidden = false;
+}
+
+const fname = (r, kind, ext) => `${r.f.brand}_${r.f.campaign}_${r.f.mname}_${kind}_${today.replace(/-/g,"").slice(2)}.${ext}`.replace(/[\\/:*?"<>|\s]+/g, "_");
+
+async function save(filename, data) {
+  try {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+    const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $("dlMsg").textContent = "저장했습니다. 브라우저의 다운로드 폴더를 확인하세요.";
+  } catch { $("dlMsg").textContent = "저장하지 못했습니다. 다시 시도하세요."; }
+}
+
+$("dlPdf").onclick = async () => {
+  if (!result) return;
+  const btn = $("dlPdf"); btn.disabled = true; $("dlMsg").textContent = "PDF 만드는 중…";
+  try {
+    await document.fonts.ready;
+    const stage = $("stage");
+    stage.innerHTML = "";
+    $("deck").querySelectorAll(".slide").forEach(sl => { const c = sl.cloneNode(true); c.style.transform = ""; stage.append(c); });
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [1600, 900], hotfixes: ["px_scaling"] });
+    const els = [...stage.children];
+    for (let i = 0; i < els.length; i++) {
+      const cv = await html2canvas(els[i], { scale: 1.5, backgroundColor: "#ffffff", useCORS: true, logging: false, width: 1600, height: 900, windowWidth: 1600, windowHeight: 900 });
+      if (i) pdf.addPage([1600, 900], "landscape");
+      pdf.addImage(cv.toDataURL("image/jpeg", .9), "JPEG", 0, 0, 1600, 900);
+    }
+    stage.innerHTML = "";
+    await save(fname(result, "브랜드세이프티리포트", "pdf"), pdf.output("blob"));
+  } catch (e) { $("dlMsg").textContent = "PDF를 만들지 못했습니다."; }
+  btn.disabled = false;
+};
+
+$("dlXlsx").onclick = async () => {
+  if (!result) return;
+  const r = result, btn = $("dlXlsx"); btn.disabled = true;
+  try {
+    // 체크리스트는 사람이 확인했다는 기록: 이상유무·비고는 비워 두고 사람이 채운다
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("소재 체크리스트");
+    ws.columns = [{ width: 22 }, { width: 12 }, { width: 44 }, { width: 3 }];
+    const fill = c => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
+    const navy = fill("FF2B3A4A"), white = { bold: true, color: { argb: "FFFFFFFF" } };
+    ws.mergeCells("A1:C1"); ws.getCell("A1").value = "소재 체크리스트"; ws.getCell("A1").font = { ...white, size: 13 }; ws.getCell("A1").fill = navy;
+    ws.getCell("A2").value = `${r.f.brand} ${r.f.campaign}`;
+    ws.getCell("A3").value = today; ws.getCell("A3").font = { bold: true, color: { argb: "FF7A5C00" } };
+    ws.getCell("A4").value = "소재명"; ws.getCell("A4").font = { bold: true }; ws.getCell("A4").fill = fill("FFF2F2F2");
+    ws.mergeCells("B4:C4"); ws.getCell("B4").value = r.f.mname; ws.getCell("B4").font = { bold: true, size: 12 };
+    ["체크리스트","이상유무","비고"].forEach((h,i) => { const c = ws.getCell(5, i+1); c.value = h; c.font = white; c.fill = navy; });
+
+    const items = ["그룹 폴리시", ...(r.f.model ? [`모델 (${r.f.model})`] : []), "모델 (초상권)", "모델 (저작권)", "고유명사", "오탈자", "AI 세이프티 리포트", "최종시안, 원고"];
+    const pick = (list, title) => ({ type: "list", allowBlank: true, formulae: [`"${list}"`], showInputMessage: true, promptTitle: title, prompt: "목록에서 고르세요" });
+    let row = 6;
+    for (const it of items) {
+      ws.getCell(row,1).value = it; ws.getCell(row,1).fill = fill("FFF2F2F2");
+      row++;
+    }
+    ws.dataValidations.add(`B6:B${row - 1}`, pick("무,유", "이상유무"));
+    const signFrom = row;
+    for (const role of ["실무","검수자","팀장"]) {
+      ws.getCell(row,1).value = `${role} 확인`;
+      [1,2,3].forEach(k => ws.getCell(row,k).fill = fill("FFF7F0DE"));
+      row++;
+    }
+    ws.dataValidations.add(`B${signFrom}:B${row - 1}`, pick("완료", "확인"));
+    const thin = { style: "thin", color: { argb: "FFDDDDDD" } };
+    for (let i = 4; i < row; i++) {
+      ws.getRow(i).height = 28;
+      [1,2,3].forEach(k => { const c = ws.getCell(i,k); c.alignment = { wrapText: true, vertical: "middle", horizontal: k === 2 ? "center" : "left" }; c.border = { top: thin, bottom: thin, left: thin, right: thin }; });
+    }
+    // 고르면 색이 바뀌게: 유 = 빨강, 무·완료 = 초록
+    const tint = (bg, fg) => ({ fill: { type: "pattern", pattern: "solid", bgColor: { argb: bg } }, font: { bold: true, color: { argb: fg } } });
+    ws.addConditionalFormatting({ ref: `B6:B${row - 1}`, rules: [
+      { type: "cellIs", operator: "equal", formulae: ['"유"'], style: tint("FFFDE2E1", "FFC0392B"), priority: 1 },
+      { type: "cellIs", operator: "equal", formulae: ['"무"'], style: tint("FFE3F2E6", "FF1E7B34"), priority: 2 },
+      { type: "cellIs", operator: "equal", formulae: ['"완료"'], style: tint("FFE3F2E6", "FF1E7B34"), priority: 3 }
+    ]});
+    ws.getCell(row + 1, 1).value = "※ 이상유무와 비고는 확인한 사람이 직접 채웁니다. 소재 검수 결과는 함께 보내는 브랜드 세이프티 리포트(PDF)를 참고하세요.";
+    ws.getCell(row + 1, 1).font = { size: 9, color: { argb: "FF777777" } };
+
+    const id = wb.addImage({ base64: r.img.url, extension: "jpeg" });
+    const w = 300, h = Math.round(300 * r.img.h / r.img.w);
+    ws.addImage(id, { tl: { col: 4, row: 0 }, ext: { width: w, height: h } });
+    const buf = await wb.xlsx.writeBuffer();
+    await save(fname(r, "체크리스트", "xlsx"), new Blob([buf]));
+  } catch (e) { $("dlMsg").textContent = "엑셀을 만들지 못했습니다."; }
+  btn.disabled = false;
+};
+
+$("again").onclick = () => {
+  $("fileMain").value = ""; $("fileProof").value = "";
+  $("fileMain").dispatchEvent(new Event("change")); $("fileProof").dispatchEvent(new Event("change"));
+  $("mname").value = ""; $("facts").value = ""; $("model").value = "";
+  $("out").style.display = "none"; $("steps").hidden = true; result = null;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+ready();
+}
+</script>
+</body>
+</html>
